@@ -33,4 +33,11 @@
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
     </ItemGroup>
   </Target>
+
+  <!-- Ani.Reader needs ImageMagick only for its WebP export, which the app never calls. -->
+  <Target Name="StripMagickNativeFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Magick.Native-'))" />
+    </ItemGroup>
+  </Target>
 </Project>
