@@ -1,9 +1,6 @@
-﻿using System.Globalization;
-
-using Avalonia.Platform;
+﻿using Avalonia.Platform;
 
 using CsvHelper;
-using CsvHelper.Configuration;
 
 using Cursor_Installer_Creator.Data;
 
@@ -13,6 +10,9 @@ namespace Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
 
 public sealed class CursorAssignmentRepository : ICursorAssignmentRepository
 {
+    private static readonly Uri AssignmentsUri = new($"avares://{nameof(Cursor_Installer_Creator)}/Resources/cursor-assignment.csv");
+    private static readonly CsvReaderOptions CsvOptions = new() { Separator = ',' };
+
     private readonly CursorAssignment[] _assignments;
     private readonly ILogger<CursorAssignmentRepository> _logger;
 
@@ -20,14 +20,10 @@ public sealed class CursorAssignmentRepository : ICursorAssignmentRepository
     {
         _logger = logger;
 
-        using var stream = AssetLoader.Open(new Uri($"avares://{nameof(Cursor_Installer_Creator)}/Resources/cursor-assignment.csv"));
-        using var reader = new StreamReader(stream);
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            HasHeaderRecord = true
-        });
+        using var stream = AssetLoader.Open(AssignmentsUri);
+        using var csv = CsvReader.Create(stream, CsvOptions, leaveOpen: true);
 
-        _assignments = [.. csv.GetRecords<CursorAssignment>()];
+        _assignments = ReadAssignments(csv);
         _logger.LogDebug("Loaded {Count} cursor assignments from CSV", _assignments.Length);
     }
 
@@ -72,4 +68,24 @@ public sealed class CursorAssignmentRepository : ICursorAssignmentRepository
         }
         return null;
     }
+
+    private static CursorAssignment[] ReadAssignments(CsvReader csv)
+    {
+        var assignments = new List<CursorAssignment>();
+        while (csv.Read())
+            assignments.Add(ReadAssignment(csv));
+        return [.. assignments];
+    }
+
+    private static CursorAssignment ReadAssignment(CsvReader csv) => new()
+    {
+        Id = csv.Parse<int>(nameof(CursorAssignment.Id)),
+        Order = csv.Parse<int>(nameof(CursorAssignment.Order)),
+        Name = csv.GetString(nameof(CursorAssignment.Name)),
+        DisplayName = csv.GetString(nameof(CursorAssignment.DisplayName)),
+        WindowsDefault = csv.GetString(nameof(CursorAssignment.WindowsDefault)),
+        WindowsReg = csv.GetString(nameof(CursorAssignment.WindowsReg)),
+        WindowsInstall = csv.GetString(nameof(CursorAssignment.WindowsInstall)),
+        Avalonia = csv.GetString(nameof(CursorAssignment.Avalonia)),
+    };
 }

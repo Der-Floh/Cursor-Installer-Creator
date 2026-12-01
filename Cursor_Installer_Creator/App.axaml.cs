@@ -118,10 +118,6 @@ public sealed partial class App : Application
         services.AddTransient<CursorInstallerMainContainer>();
         services.AddTransient<CursorInstallerMainView>();
         services.AddTransient<CursorInstallerMainMobileView>();
-        services.AddTransient<CursorListView>();
-        services.AddTransient<CursorListMobileView>();
-        services.AddTransient<CursorItemView>();
-        services.AddTransient<BitmapAnimation>();
 
         // view models
         services.AddSingleton<CursorInstallerMainViewModel>();

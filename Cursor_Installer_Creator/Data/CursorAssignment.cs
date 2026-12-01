@@ -2,14 +2,14 @@
 
 public sealed class CursorAssignment : IComparable<CursorAssignment>
 {
-    public int Id { get; set; }
-    public int Order { get; set; }
-    public string? Name { get; set; }
-    public string? DisplayName { get; set; }
-    public string? WindowsDefault { get; set; }
-    public string? WindowsReg { get; set; }
-    public string? WindowsInstall { get; set; }
-    public string? Avalonia { get; set; }
+    public int Id { get; init; }
+    public int Order { get; init; }
+    public string? Name { get; init; }
+    public string? DisplayName { get; init; }
+    public string? WindowsDefault { get; init; }
+    public string? WindowsReg { get; init; }
+    public string? WindowsInstall { get; init; }
+    public string? Avalonia { get; init; }
 
     public bool Equals(CursorAssignment? other)
         => other is not null && Id == other.Id;
