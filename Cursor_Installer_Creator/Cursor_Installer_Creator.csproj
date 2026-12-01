@@ -11,8 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
-    <AvaloniaResource Include="Resources\**" />
+    <AvaloniaResource Include="Assets\icon.ico;Assets\file_error.svg;Assets\file_open.svg;Assets\reset.svg" />
+    <AvaloniaResource Include="Assets\Cursors\*.cur;Assets\Cursors\*.ani" />
+    <AvaloniaResource Include="Assets\Fonts\**" />
+    <AvaloniaResource Include="Resources\cursor-assignment.csv;Resources\inf-installer.ps1" />
   </ItemGroup>
 
   <ItemGroup>
