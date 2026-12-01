@@ -50,9 +50,10 @@
     const scale = (a, factor) => [a[0] * factor, a[1] * factor];
     const middle = (a, b) => scale(add(a, b), 0.5);
     const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
     const toDegrees = radians => (radians * 180 / Math.PI + 360) % 360;
     const toRadians = degrees => degrees * Math.PI / 180;
-    const format = values => values.map(value => +value.toFixed(5)).join(',');
+    const format = value => +value.toFixed(5);
 
     const depthOf = flap => middle(subtract(flap.opposite[0], flap.hinge[0]), subtract(flap.opposite[1], flap.hinge[1]));
     const closedOutline = flap => [flap.hinge[0], flap.hinge[1], middle(flap.hinge[1], flap.opposite[1]), middle(flap.hinge[0], flap.opposite[0])];
@@ -69,14 +70,6 @@
     const edgeOnAngleOf = flap => {
         const hinge = subtract(flap.hinge[1], flap.hinge[0]);
         return toDegrees(Math.atan2(-cross(hinge, depthOf(flap)), cross(hinge, [0, -UPRIGHT_HEIGHT])));
-    };
-
-    const invert = (xAxis, yAxis, origin) => {
-        const determinant = cross(xAxis, yAxis);
-        return [
-            yAxis[1] / determinant, -xAxis[1] / determinant, -yAxis[0] / determinant, xAxis[0] / determinant,
-            cross(yAxis, origin) / determinant, cross(origin, xAxis) / determinant,
-        ];
     };
 
     const easeInOut = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
@@ -116,16 +109,26 @@
     const toScreenVector = vector => scale(vector, ICON_SCALE * pixelsPerUnit);
     const toScreen = ([x, y]) => add(toScreenVector([x, y + BOX_OFFSET_Y]), scale(ICON_OFFSET, pixelsPerUnit));
 
+    // Seen along its hinge, a turning flap is its drawing stretched across the hinge and sheared along it. Written with
+    // primitive functions only, browsers interpolate it number by number; Firefox decomposes matrix3d() unstably here.
     const turnTransform = (flap, restAngle) => {
         const origin = toScreen(flap.hinge[0]);
         const hinge = toScreenVector(subtract(flap.hinge[1], flap.hinge[0]));
+        const along = scale(hinge, 1 / Math.hypot(...hinge));
+        const across = [-along[1], along[0]];
         const depth = toScreenVector(depthOf(flap));
         const up = toScreenVector([0, -UPRIGHT_HEIGHT]);
-        const rest = toRadians(restAngle);
-        const restDepth = add(scale(depth, Math.cos(rest)), scale(up, Math.sin(rest)));
-        const project = `matrix3d(${format([hinge[0], hinge[1], 0, 0, depth[0], depth[1], 0, 0, up[0], up[1], 1, 0, origin[0], origin[1], 0, 1])})`;
-        const unproject = `matrix(${format(invert(hinge, restDepth, origin))})`;
-        return angle => `${project} rotateX(${angle.toFixed(2)}deg) ${unproject}`;
+        const depthAt = angle => add(scale(depth, Math.cos(toRadians(angle))), scale(up, Math.sin(toRadians(angle))));
+        const rest = depthAt(restAngle);
+        const hingeAngle = Math.atan2(hinge[1], hinge[0]);
+        const intoHinge = `translate(${format(origin[0])}px, ${format(origin[1])}px) rotate(${format(hingeAngle)}rad)`;
+        const outOfHinge = `rotate(${format(-hingeAngle)}rad) translate(${format(-origin[0])}px, ${format(-origin[1])}px)`;
+        return angle => {
+            const current = depthAt(angle);
+            const stretch = dot(current, across) / dot(rest, across);
+            const shear = (dot(current, along) - dot(rest, along)) / dot(rest, across);
+            return `${intoHinge} scale(1, ${format(stretch)}) skewX(${format(Math.atan(shear))}rad) ${outOfHinge}`;
+        };
     };
 
     const addLayer = (markup, opacity = 1) => {
