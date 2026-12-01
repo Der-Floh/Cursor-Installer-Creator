@@ -132,10 +132,20 @@ public sealed class InfFileRepository : IInfFileRepository
         var zipStorageFile = await destination.CreateFileAsync($"{schemeName}.zip")
             ?? throw new InvalidOperationException("Could not create archive file.");
 
-        await using var output = await zipStorageFile.OpenWriteAsync();
-        using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        // ZipArchive writes synchronously, which the browser's file stream rejects, so the archive is built in memory first.
+        await using var archive = new MemoryStream();
+        await WriteArchiveAsync(archive, cleanedInfFile, cancellationToken);
+        archive.Position = 0;
 
-        foreach (var cursorEntry in cleanedInfFile.Cursors)
+        await using var output = await zipStorageFile.OpenWriteAsync();
+        await archive.CopyToAsync(output, cancellationToken);
+    }
+
+    private async Task WriteArchiveAsync(Stream destination, InfFile infFile, CancellationToken cancellationToken)
+    {
+        using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
+
+        foreach (var cursorEntry in infFile.Cursors)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -148,11 +158,15 @@ public sealed class InfFileRepository : IInfFileRepository
             await entryStream.WriteAsync(cursor.CursorBytes, cancellationToken);
         }
 
+        await WriteInfEntryAsync(archive, infFile);
+    }
+
+    private async Task WriteInfEntryAsync(ZipArchive archive, InfFile infFile)
+    {
         var infEntry = archive.CreateEntry(Constants.DefaultInstallerFileName, CompressionLevel.Optimal);
         await using var infEntryStream = infEntry.Open();
-        var content = _infParserService.Serialize(cleanedInfFile);
         await using var writer = new StreamWriter(infEntryStream, _utf8NoBom);
-        await writer.WriteAsync(content);
+        await writer.WriteAsync(_infParserService.Serialize(infFile));
     }
 
     public async Task WriteInfPackageInstallerAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
