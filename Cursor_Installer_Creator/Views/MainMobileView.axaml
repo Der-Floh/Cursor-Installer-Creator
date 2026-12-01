@@ -40,7 +40,7 @@
 			<WrapPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8" LineSpacing="4">
 				<Button Content="{Binding InstallButtonLabel}" Command="{Binding InstallCursorCommand}" Margin="0,0,16,0"/>
 				<StackPanel Orientation="Horizontal">
-					<ComboBox ItemsSource="{Binding CursorListViewModel.CursorPreviewSizes}" SelectedItem="{Binding CursorListViewModel.CursorPreviewSize}" MinWidth="196" Margin="0,0,16,0">
+					<ComboBox ItemsSource="{Binding CursorPackageTypes}" SelectedItem="{Binding CursorPackageType}" MinWidth="196" Margin="0,0,16,0">
 						<ComboBox.ItemTemplate>
 							<DataTemplate>
 								<TextBlock Text="{Binding Display}" />
