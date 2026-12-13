@@ -87,6 +87,22 @@
                         <TextBox Classes="settingsControl" AutomationProperties.Name="Help link" Text="{Binding Entry.HelpUrl}" PlaceholderText="https://"/>
                     </ui:FASettingsExpanderItem.Footer>
                 </ui:FASettingsExpanderItem>
+                <ui:FASettingsExpanderItem Classes="card" Content="Update link" Description="URLUpdateInfo">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ui:FASymbolIconSource Symbol="Sync"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <TextBox Classes="settingsControl" AutomationProperties.Name="Update link" Text="{Binding Entry.UpdateInfoUrl}" PlaceholderText="https://"/>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+                <ui:FASettingsExpanderItem Classes="card" Content="Readme link" Description="Readme">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ui:FASymbolIconSource Symbol="Page"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <TextBox Classes="settingsControl" AutomationProperties.Name="Readme link" Text="{Binding Entry.ReadmeUrl}" PlaceholderText="https://"/>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Hide the Modify button" Description="NoModify">
                     <ui:FASettingsExpanderItem.IconSource>
                         <ui:FASymbolIconSource Symbol="Edit"/>

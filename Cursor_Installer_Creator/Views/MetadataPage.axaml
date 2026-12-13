@@ -35,6 +35,14 @@
                     <TextBox Classes="settingsControl" AutomationProperties.Name="Provider" Text="{Binding Provider}" PlaceholderText="{Binding ProviderPlaceholder}"/>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Description" Description="Shown by the setup program and saved in the app entry">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASymbolIconSource Symbol="Comment"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl multiline" AutomationProperties.Name="Description" Text="{Binding Description}" MaxLength="1000"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
             <ui:FASettingsExpanderItem Classes="card" Content="Signature" Description="Written as Signature in the [Version] section">
                 <ui:FASettingsExpanderItem.IconSource>
                     <ui:FAPathIconSource Data="{StaticResource SignatureIcon}"/>
@@ -60,7 +68,27 @@
                     </StackPanel>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Classes="card" Content="Install for" Description="Current user installs to your user folder; all users installs to Program Files and needs administrator approval">
+
+            <TextBlock Classes="sectionHeader" Text="Credits"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Artist" Description="Who drew the pointers, credited by the setup program and in credits.txt">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASymbolIconSource Symbol="ImageEdit"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl" AutomationProperties.Name="Artist" Text="{Binding Artist}" MaxLength="200"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="License" Description="Text or a link, shown by the setup program and saved in credits.txt">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASymbolIconSource Symbol="Document"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl multiline" AutomationProperties.Name="License" Text="{Binding License}" MaxLength="2000"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Installation"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Install for" Description="All users installs to Program Files and needs administrator approval. Ask during setup lets the setup program offer both; other packages install for the current user">
                 <ui:FASettingsExpanderItem.IconSource>
                     <ui:FASymbolIconSource Symbol="People"/>
                 </ui:FASettingsExpanderItem.IconSource>
@@ -72,6 +100,14 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Switch to the scheme after installing" Description="When off, installing only adds the scheme to the list in Mouse settings">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASymbolIconSource Symbol="Switch"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch AutomationProperties.Name="Switch to the scheme after installing" IsChecked="{Binding SwitchToScheme}"/>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
         </StackPanel>

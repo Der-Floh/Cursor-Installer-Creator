@@ -146,6 +146,13 @@
     <Style Selector=":is(Control).settingsControl">
         <Setter Property="Width" Value="300"/>
     </Style>
+    <Style Selector="TextBox.multiline">
+        <Setter Property="AcceptsReturn" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="MinHeight" Value="64"/>
+        <Setter Property="MaxHeight" Value="160"/>
+        <Setter Property="Margin" Value="0,8"/>
+    </Style>
 
     <Style Selector="Border.pointerCard">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>

@@ -77,7 +77,9 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
         try
         {
             await _infService.InstallCursorPackage(package, cts.Token);
-            _notificationService.ShowSuccess("Scheme installed", $"Windows now uses “{package.SchemeName}”.");
+            _notificationService.ShowSuccess("Scheme installed", package.SwitchToScheme
+                ? $"Windows now uses “{package.SchemeName}”."
+                : $"“{package.SchemeName}” is now listed in Mouse settings.");
         }
         catch (OperationCanceledException)
         {

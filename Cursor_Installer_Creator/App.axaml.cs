@@ -16,6 +16,7 @@ using Cursor_Installer_Creator.Service.InfServ;
 using Cursor_Installer_Creator.Service.LauncherServ;
 using Cursor_Installer_Creator.Service.NavigationServ;
 using Cursor_Installer_Creator.Service.NotificationServ;
+using Cursor_Installer_Creator.Service.PreviewServ;
 using Cursor_Installer_Creator.Service.SettingsServ;
 using Cursor_Installer_Creator.Service.StorageServ;
 using Cursor_Installer_Creator.Service.SystemCursorServ;
@@ -139,6 +140,7 @@ public sealed partial class App : Application
         services.AddSingleton<IInfService, InfService>();
         services.AddSingleton<ISystemCursorService, SystemCursorService>();
         services.AddSingleton<IInfParserService, InfParserService>();
+        services.AddSingleton<ISchemePreviewService, SchemePreviewService>();
         services.AddSingleton<IAnsiEncodingService, Windows1252EncodingService>();
         services.AddSingleton<IGithubService, GithubService>();
         services.AddSingleton<ITopLevelProvider, TopLevelProvider>();

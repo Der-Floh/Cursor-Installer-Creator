@@ -14,6 +14,12 @@ public sealed partial class AppEntry : ObservableObject
     public partial string? HelpUrl { get; set; }
 
     [ObservableProperty]
+    public partial string? UpdateInfoUrl { get; set; }
+
+    [ObservableProperty]
+    public partial string? ReadmeUrl { get; set; }
+
+    [ObservableProperty]
     public partial bool NoModify { get; set; } = true;
 
     [ObservableProperty]
@@ -27,6 +33,8 @@ public sealed partial class AppEntry : ObservableObject
         IsEnabled = IsEnabled,
         InfoUrl = InfoUrl,
         HelpUrl = HelpUrl,
+        UpdateInfoUrl = UpdateInfoUrl,
+        ReadmeUrl = ReadmeUrl,
         NoModify = NoModify,
         NoRepair = NoRepair,
         IconAssignmentId = IconAssignmentId,

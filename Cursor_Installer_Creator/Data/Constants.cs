@@ -19,6 +19,11 @@ public static class Constants
     public const string DefaultInstallerFileName = "install.inf";
     public const string UninstallerFileName = "uninstall.exe";
     public const string CompressedUninstallerFileName = "uninstall.szdd";
+    public const string AllUsersInfFileName = "install-allusers.inf";
+    public const string CurrentUserInfFileName = "install-currentuser.inf";
+    public const string CreditsFileName = "credits.txt";
+    public const string PreviewFileName = "preview.png";
+    public const string QuietSwitch = "/quiet";
     public const string SetupProgramFileName = "setup.exe";
     public const string SetupFileSuffix = "-Setup";
     public const string SetupPayloadMarker = "CISETUP1";

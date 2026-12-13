@@ -17,10 +17,11 @@ public sealed partial class MetadataViewModel : ViewModelBase
         new() { Display = Constants.WindowsNtSignature, Value = InfSignature.WindowsNt },
     ];
 
-    public IReadOnlyList<ComboChoice<InstallScope>> Scopes { get; } =
+    public IReadOnlyList<ComboChoice<InstallScopeChoice>> Scopes { get; } =
     [
-        new() { Display = "Current user", Value = InstallScope.CurrentUser },
-        new() { Display = "All users", Value = InstallScope.AllUsers },
+        new() { Display = "Current user", Value = InstallScopeChoice.CurrentUser },
+        new() { Display = "All users", Value = InstallScopeChoice.AllUsers },
+        new() { Display = "Ask during setup", Value = InstallScopeChoice.AskDuringSetup },
     ];
 
     public string SchemeNamePlaceholder { get; } = Constants.DefaultInstallerSchemeName;
@@ -37,9 +38,9 @@ public sealed partial class MetadataViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InstallsForAllUsers))]
-    public partial ComboChoice<InstallScope>? Scope { get; set; }
+    public partial ComboChoice<InstallScopeChoice>? Scope { get; set; }
 
-    public bool InstallsForAllUsers => Scope?.Value == InstallScope.AllUsers;
+    public bool InstallsForAllUsers => Scope?.Value == InstallScopeChoice.AllUsers;
 
     [ObservableProperty]
     public partial string? DriverVersion { get; set; }
@@ -72,6 +73,30 @@ public sealed partial class MetadataViewModel : ViewModelBase
             InfFile.Provider = value;
             OnPropertyChanged();
         }
+    }
+
+    public string? Description
+    {
+        get => InfFile.Description;
+        set => SetProperty(InfFile.Description, value, InfFile, static (file, text) => file.Description = text);
+    }
+
+    public string? Artist
+    {
+        get => InfFile.Artist;
+        set => SetProperty(InfFile.Artist, value, InfFile, static (file, text) => file.Artist = text);
+    }
+
+    public string? License
+    {
+        get => InfFile.License;
+        set => SetProperty(InfFile.License, value, InfFile, static (file, text) => file.License = text);
+    }
+
+    public bool SwitchToScheme
+    {
+        get => InfFile.SwitchToScheme;
+        set => SetProperty(InfFile.SwitchToScheme, value, InfFile, static (file, enabled) => file.SwitchToScheme = enabled);
     }
 
     private readonly CursorListViewModel _cursorListViewModel;
@@ -126,10 +151,13 @@ public sealed partial class MetadataViewModel : ViewModelBase
             InfFile.Signature = value.Value;
     }
 
-    partial void OnScopeChanged(ComboChoice<InstallScope>? value)
+    partial void OnScopeChanged(ComboChoice<InstallScopeChoice>? value)
     {
-        if (value is not null)
-            InfFile.Scope = value.Value;
+        if (value is null)
+            return;
+
+        InfFile.Scope = value.Value == InstallScopeChoice.AllUsers ? InstallScope.AllUsers : InstallScope.CurrentUser;
+        InfFile.AskForInstallScope = value.Value == InstallScopeChoice.AskDuringSetup;
     }
 
     partial void OnDriverVersionChanged(string? value)
@@ -150,9 +178,21 @@ public sealed partial class MetadataViewModel : ViewModelBase
         HasSchemeNameError = false;
         OnPropertyChanged(nameof(SchemeName));
         OnPropertyChanged(nameof(Provider));
+        OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(Artist));
+        OnPropertyChanged(nameof(License));
+        OnPropertyChanged(nameof(SwitchToScheme));
         Signature = Signatures.First(choice => choice.Value == InfFile.Signature);
-        Scope = Scopes.First(choice => choice.Value == InfFile.Scope);
+        Scope = Scopes.First(choice => choice.Value == GetScopeChoice(InfFile));
         DriverVersion = InfFile.DriverVer?.ToString();
+    }
+
+    private static InstallScopeChoice GetScopeChoice(InfFile infFile)
+    {
+        if (infFile.AskForInstallScope)
+            return InstallScopeChoice.AskDuringSetup;
+
+        return infFile.Scope == InstallScope.AllUsers ? InstallScopeChoice.AllUsers : InstallScopeChoice.CurrentUser;
     }
 
     private static string GetProviderPlaceholder(AppSettings settings)

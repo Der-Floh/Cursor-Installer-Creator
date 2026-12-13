@@ -11,6 +11,7 @@ using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
 using Cursor_Installer_Creator.Repository.CursorRepo;
 using Cursor_Installer_Creator.Repository.SetupProgramRepo;
 using Cursor_Installer_Creator.Service.InfServ;
+using Cursor_Installer_Creator.Service.PreviewServ;
 
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +20,7 @@ namespace Cursor_Installer_Creator.Repository.InfFileRepo;
 public sealed class InfFileRepository : IInfFileRepository
 {
     private static readonly UTF8Encoding _utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly UTF8Encoding _utf8WithBom = new(encoderShouldEmitUTF8Identifier: true);
     // Windows Setup reads an .inf without a byte order mark as ANSI and refuses one that starts with a UTF-8 byte order mark.
     private static readonly UnicodeEncoding _infEncoding = new(bigEndian: false, byteOrderMark: true);
 
@@ -26,14 +28,16 @@ public sealed class InfFileRepository : IInfFileRepository
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly ICursorRepository _cursorRepository;
     private readonly ISetupProgramRepository _setupProgramRepository;
+    private readonly ISchemePreviewService _schemePreviewService;
     private readonly ILogger<InfFileRepository> _logger;
 
-    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, ISetupProgramRepository setupProgramRepository, ILogger<InfFileRepository> logger)
+    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, ISetupProgramRepository setupProgramRepository, ISchemePreviewService schemePreviewService, ILogger<InfFileRepository> logger)
     {
         _infParserService = infParserService;
         _cursorAssignmentRepository = cursorAssignmentRepository;
         _cursorRepository = cursorRepository;
         _setupProgramRepository = setupProgramRepository;
+        _schemePreviewService = schemePreviewService;
         _logger = logger;
     }
 
@@ -101,8 +105,21 @@ public sealed class InfFileRepository : IInfFileRepository
         }
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
+        await WriteFilesAsync(destination, await GetSharedPackageFilesAsync(cleanedInfFile, cancellationToken), cancellationToken);
+    }
 
-        foreach (var file in GetPackageFiles(cleanedInfFile))
+    public async Task WriteInstallFilesAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(infFile);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
+        await WriteFilesAsync(destination, GetInstallFiles(cleanedInfFile), cancellationToken);
+    }
+
+    private static async Task WriteFilesAsync(IStorageFolder destination, IEnumerable<PackageFile> files, CancellationToken cancellationToken)
+    {
+        foreach (var file in files)
         {
             var storageFile = await destination.CreateFileAsync(file.Name)
                 ?? throw new InvalidOperationException($"Could not create package file '{file.Name}'.");
@@ -124,18 +141,18 @@ public sealed class InfFileRepository : IInfFileRepository
 
         // ZipArchive writes synchronously, which the browser's file stream rejects, so the archive is built in memory first.
         await using var archive = new MemoryStream();
-        await WriteArchiveAsync(archive, cleanedInfFile, cancellationToken);
+        await WriteArchiveAsync(archive, await GetSharedPackageFilesAsync(cleanedInfFile, cancellationToken), cancellationToken);
         archive.Position = 0;
 
         await using var output = await zipStorageFile.OpenWriteAsync();
         await archive.CopyToAsync(output, cancellationToken);
     }
 
-    private async Task WriteArchiveAsync(Stream destination, InfFile infFile, CancellationToken cancellationToken)
+    private static async Task WriteArchiveAsync(Stream destination, IEnumerable<PackageFile> files, CancellationToken cancellationToken)
     {
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
 
-        foreach (var file in GetPackageFiles(infFile))
+        foreach (var file in files)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -158,7 +175,7 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
-        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, GetPackageFiles(cleanedInfFile), cancellationToken);
+        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, GetInstallFiles(cleanedInfFile), cancellationToken);
 
         var installerFile = await destination.CreateFileAsync(GetSetupFileName(cleanedInfFile, ".bat"))
             ?? throw new InvalidOperationException("Could not create installer file.");
@@ -181,7 +198,7 @@ public sealed class InfFileRepository : IInfFileRepository
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
         await using var payload = new MemoryStream();
-        await WriteArchiveAsync(payload, cleanedInfFile, cancellationToken);
+        await WriteArchiveAsync(payload, GetSetupFiles(cleanedInfFile), cancellationToken);
 
         var setupFile = await destination.CreateFileAsync(GetSetupFileName(cleanedInfFile, ".exe"))
             ?? throw new InvalidOperationException("Could not create setup file.");
@@ -226,7 +243,7 @@ public sealed class InfFileRepository : IInfFileRepository
             .Replace("{{FILES_DICT}}", filesDict).Replace("{ { FILES_DICT } }", filesDict);
     }
 
-    private IEnumerable<PackageFile> GetPackageFiles(InfFile infFile)
+    private IEnumerable<PackageFile> GetInstallFiles(InfFile infFile)
     {
         foreach (var cursorEntry in infFile.Cursors)
         {
@@ -238,6 +255,45 @@ public sealed class InfFileRepository : IInfFileRepository
             yield return new PackageFile(Constants.CompressedUninstallerFileName, _setupProgramRepository.GetCompressedUninstaller());
 
         yield return new PackageFile(Constants.DefaultInstallerFileName, SerializeInf(infFile));
+    }
+
+    private IEnumerable<PackageFile> GetSetupFiles(InfFile infFile)
+    {
+        foreach (var file in GetInstallFiles(infFile))
+            yield return file;
+
+        if (!infFile.AskForInstallScope)
+            yield break;
+
+        var otherScope = infFile.Scope == InstallScope.AllUsers ? InstallScope.CurrentUser : InstallScope.AllUsers;
+        var variantFileName = otherScope == InstallScope.AllUsers ? Constants.AllUsersInfFileName : Constants.CurrentUserInfFileName;
+        yield return new PackageFile(variantFileName, SerializeInf(infFile.WithScope(otherScope)));
+    }
+
+    private async Task<IReadOnlyList<PackageFile>> GetSharedPackageFilesAsync(InfFile infFile, CancellationToken cancellationToken)
+    {
+        List<PackageFile> files = [.. GetInstallFiles(infFile)];
+        if (infFile.HasCredits)
+            files.Add(new PackageFile(Constants.CreditsFileName, CreateCreditsFile(infFile)));
+
+        var preview = await _schemePreviewService.CreatePreviewAsync(infFile, cancellationToken);
+        if (preview is not null)
+            files.Add(new PackageFile(Constants.PreviewFileName, preview));
+
+        return files;
+    }
+
+    private static byte[] CreateCreditsFile(InfFile infFile)
+    {
+        List<string> lines = [infFile.SchemeName!, $"Pointers by {infFile.Provider}"];
+        if (!string.IsNullOrWhiteSpace(infFile.Artist))
+            lines.Add($"Artwork by {infFile.Artist.Trim()}");
+
+        if (!string.IsNullOrWhiteSpace(infFile.License))
+            lines.AddRange(["", "License", infFile.License.Trim()]);
+
+        var text = string.Join("\r\n", lines).ReplaceLineEndings("\r\n") + "\r\n";
+        return [.. _utf8WithBom.GetPreamble(), .. _utf8WithBom.GetBytes(text)];
     }
 
     private byte[] SerializeInf(InfFile infFile)

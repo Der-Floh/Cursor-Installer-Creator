@@ -21,6 +21,23 @@ public sealed partial class InfFile : ObservableObject
     [ObservableProperty]
     public partial InstallScope Scope { get; set; }
 
+    [ObservableProperty]
+    public partial bool AskForInstallScope { get; set; }
+
+    [ObservableProperty]
+    public partial bool SwitchToScheme { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? Description { get; set; }
+
+    [ObservableProperty]
+    public partial string? Artist { get; set; }
+
+    [ObservableProperty]
+    public partial string? License { get; set; }
+
+    public bool HasCredits => !string.IsNullOrWhiteSpace(Artist) || !string.IsNullOrWhiteSpace(License);
+
     public AppEntry AppEntry { get; init; } = new();
 
     public ObservableCollection<InfCursorEntry> Cursors { get; } = [];
@@ -38,13 +55,31 @@ public sealed partial class InfFile : ObservableObject
         Signature = Signature,
         DriverVer = DriverVer,
         Scope = Scope,
+        AskForInstallScope = AskForInstallScope,
+        SwitchToScheme = SwitchToScheme,
+        Description = Description,
+        Artist = Artist,
+        License = License,
         AppEntry = AppEntry.Clone(),
     };
 
     public InfFile WithProvider(string provider)
     {
-        var copy = CloneMetadata();
+        var copy = CloneWithCursors();
         copy.Provider = provider;
+        return copy;
+    }
+
+    public InfFile WithScope(InstallScope scope)
+    {
+        var copy = CloneWithCursors();
+        copy.Scope = scope;
+        return copy;
+    }
+
+    private InfFile CloneWithCursors()
+    {
+        var copy = CloneMetadata();
         foreach (var entry in Cursors)
             copy.Cursors.Add(entry);
 

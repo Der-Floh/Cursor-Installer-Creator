@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Unicode;
 
 using Cursor_Installer_Creator.Data;
@@ -17,11 +18,19 @@ public sealed class InfParserService : IInfParserService
     private const string CustomMetadataSection = "CustomMetadata";
     private const string CustomAppDataSection = "CustomAppData";
     private const string InstallScopeKey = "InstallScope";
+    private const string AskForInstallScopeKey = "AskForInstallScope";
+    private const string SwitchToSchemeKey = "SwitchToScheme";
+    private const string DescriptionKey = "Description";
+    private const string ArtistKey = "Artist";
+    private const string LicenseKey = "License";
     private const string InfoUrlKey = "InfoUrl";
     private const string HelpUrlKey = "HelpUrl";
+    private const string UpdateInfoUrlKey = "UpdateInfoUrl";
+    private const string ReadmeUrlKey = "ReadmeUrl";
     private const string NoModifyKey = "NoModify";
     private const string NoRepairKey = "NoRepair";
     private const string IconKey = "Icon";
+    private const string ActivePointersKey = @"Control Panel\Cursors";
 
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly IAnsiEncodingService _ansiEncodingService;
@@ -110,22 +119,55 @@ public sealed class InfParserService : IInfParserService
             _logger.LogInformation("INF loaded via per-cursor entries: SchemeName={SchemeName}, cursors={Count}", inf.SchemeName, inf.Cursors.Count);
         }
 
-        ReadInstallScope(parsed, inf);
+        ReadCustomMetadata(parsed, inf);
         LogSkippedEntries(inf);
         return inf;
     }
 
-    private static void ReadInstallScope(ParsedInf parsed, InfFile inf)
+    private static void ReadCustomMetadata(ParsedInf parsed, InfFile inf)
     {
+        inf.SwitchToScheme = SwitchesActivePointers(parsed);
         if (!parsed.Sections.TryGetValue(CustomMetadataSection, out var section))
             return;
 
-        foreach (var directive in section.Directives.Where(directive => directive.Key.Equals(InstallScopeKey, StringComparison.OrdinalIgnoreCase)))
+        inf.Description = ReadCustomText(section, DescriptionKey);
+        inf.License = ReadCustomText(section, LicenseKey);
+        foreach (var (key, value) in section.Directives)
+            ReadCustomMetadataValue(inf, key, value);
+    }
+
+    private static void ReadCustomMetadataValue(InfFile inf, string key, string value)
+    {
+        if (key.Equals(InstallScopeKey, StringComparison.OrdinalIgnoreCase))
         {
-            if (Enum.TryParse<InstallScope>(Unquote(directive.Value), ignoreCase: true, out var scope) && Enum.IsDefined(scope))
+            if (Enum.TryParse<InstallScope>(Unquote(value), ignoreCase: true, out var scope) && Enum.IsDefined(scope))
                 inf.Scope = scope;
         }
+        else if (key.Equals(AskForInstallScopeKey, StringComparison.OrdinalIgnoreCase))
+            inf.AskForInstallScope = Unquote(value) == "1";
+        else if (key.Equals(SwitchToSchemeKey, StringComparison.OrdinalIgnoreCase))
+            inf.SwitchToScheme = Unquote(value) == "1";
+        else if (key.Equals(ArtistKey, StringComparison.OrdinalIgnoreCase))
+            inf.Artist = UnescapeCustomString(value);
     }
+
+    private static string? ReadCustomText(ParsedInfSection section, string key)
+    {
+        var lines = section.Directives
+            .Where(directive => directive.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+            .Select(directive => UnescapeCustomString(directive.Value))
+            .ToArray();
+
+        return lines.Length == 0 ? null : string.Join('\n', lines);
+    }
+
+    private static bool SwitchesActivePointers(ParsedInf parsed)
+        => parsed.Sections.Values
+            .SelectMany(section => section.RawLines)
+            .Select(line => SplitCsvLike(line).Take(2).Select(field => Expand(Unquote(field), parsed.Strings)).ToArray())
+            .Any(fields => fields.Length == 2
+                && fields[0].Equals("HKCU", StringComparison.OrdinalIgnoreCase)
+                && fields[1].Equals(ActivePointersKey, StringComparison.OrdinalIgnoreCase));
 
     private void LogSkippedEntries(InfFile inf)
     {
@@ -263,6 +305,10 @@ public sealed class InfParserService : IInfParserService
             appEntry.InfoUrl = value;
         else if (key.Equals(HelpUrlKey, StringComparison.OrdinalIgnoreCase))
             appEntry.HelpUrl = value;
+        else if (key.Equals(UpdateInfoUrlKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.UpdateInfoUrl = value;
+        else if (key.Equals(ReadmeUrlKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.ReadmeUrl = value;
         else if (key.Equals(NoModifyKey, StringComparison.OrdinalIgnoreCase))
             appEntry.NoModify = value == "1";
         else if (key.Equals(NoRepairKey, StringComparison.OrdinalIgnoreCase))
@@ -644,7 +690,7 @@ public sealed class InfParserService : IInfParserService
         AppendGeneratorSection(sb, GeneratorInfo.Current);
         sb.AppendLine();
 
-        AppendCustomMetadataSection(sb, infFile.Scope);
+        AppendCustomMetadataSection(sb, infFile);
         sb.AppendLine();
 
         if (withAppEntry)
@@ -696,17 +742,20 @@ public sealed class InfParserService : IInfParserService
 
         // [Scheme.Reg]
         sb.AppendLine("[Scheme.Reg]");
-        foreach (var e in entries)
+        if (infFile.SwitchToScheme)
         {
-            var regName = computed[e].RegName;
-            if (string.IsNullOrWhiteSpace(regName))
-                continue;
-            var fn = computed[e].FileName;
-            var value = string.IsNullOrEmpty(fn) ? string.Empty : $"{installDirectory}\\{fn}";
-            sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"{regName}\",,\"{value}\"");
+            foreach (var e in entries)
+            {
+                var regName = computed[e].RegName;
+                if (string.IsNullOrWhiteSpace(regName))
+                    continue;
+                var fn = computed[e].FileName;
+                var value = string.IsNullOrEmpty(fn) ? string.Empty : $"{installDirectory}\\{fn}";
+                sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"{regName}\",,\"{value}\"");
+            }
+            sb.AppendLine("HKCU,\"Control Panel\\Cursors\",,,\"%SCHEME_NAME%\"");
+            sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"Scheme Source\",0x00010001,{layout.SchemeSource}");
         }
-        sb.AppendLine("HKCU,\"Control Panel\\Cursors\",,,\"%SCHEME_NAME%\"");
-        sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"Scheme Source\",0x00010001,{layout.SchemeSource}");
 
         // Scheme CSV entry - always 17 positional slots in canonical Windows order.
         // Absent slots emit an empty string so that subsequent slots land in the correct position.
@@ -730,7 +779,7 @@ public sealed class InfParserService : IInfParserService
             var iconEntry = entries.FirstOrDefault(e => e.Assignment?.Id == infFile.AppEntry.IconAssignmentId && computed[e].FileName is not null)
                 ?? entries.FirstOrDefault(e => computed[e].FileName is not null);
             var iconFile = iconEntry is null ? null : computed[iconEntry].FileName;
-            AppendAppEntrySections(sb, infFile.AppEntry, layout, installDirectory, driverVerVersion, today, iconFile, EstimateSizeInKilobytes(entries));
+            AppendAppEntrySections(sb, infFile.AppEntry, infFile.Description, layout, installDirectory, driverVerVersion, today, iconFile, EstimateSizeInKilobytes(entries));
         }
 
         // [Strings]
@@ -751,7 +800,7 @@ public sealed class InfParserService : IInfParserService
         sb.AppendLine();
     }
 
-    private static void AppendAppEntrySections(StringBuilder sb, AppEntry appEntry, InstallLayout layout, string installDirectory, string version, DateTime installDate, string? iconFile, int sizeInKilobytes)
+    private static void AppendAppEntrySections(StringBuilder sb, AppEntry appEntry, string? description, InstallLayout layout, string installDirectory, string version, DateTime installDate, string? iconFile, int sizeInKilobytes)
     {
         var key = $"{layout.RegistryRoot},\"{layout.AppKey}\"";
 
@@ -762,12 +811,15 @@ public sealed class InfParserService : IInfParserService
         AppendRegistryString(sb, key, "InstallDate", installDate.ToString(Constants.InstallDateFormat, CultureInfo.InvariantCulture));
         AppendRegistryString(sb, key, "InstallLocation", installDirectory);
         AppendRegistryString(sb, key, "UninstallString", $"\"{installDirectory}\\{Constants.UninstallerFileName}\"");
+        AppendRegistryString(sb, key, "QuietUninstallString", $"\"{installDirectory}\\{Constants.UninstallerFileName}\" {Constants.QuietSwitch}");
         if (iconFile is not null)
             AppendRegistryString(sb, key, "DisplayIcon", $"{installDirectory}\\{iconFile}");
-        if (!string.IsNullOrWhiteSpace(appEntry.InfoUrl))
-            AppendRegistryString(sb, key, "URLInfoAbout", EscapeInfPercent(appEntry.InfoUrl.Trim()));
-        if (!string.IsNullOrWhiteSpace(appEntry.HelpUrl))
-            AppendRegistryString(sb, key, "HelpLink", EscapeInfPercent(appEntry.HelpUrl.Trim()));
+        if (!string.IsNullOrWhiteSpace(description))
+            AppendRegistryString(sb, key, "Comments", EscapeInfPercent(ToSingleParagraph(description)));
+        AppendRegistryLink(sb, key, "URLInfoAbout", appEntry.InfoUrl);
+        AppendRegistryLink(sb, key, "HelpLink", appEntry.HelpUrl);
+        AppendRegistryLink(sb, key, "URLUpdateInfo", appEntry.UpdateInfoUrl);
+        AppendRegistryLink(sb, key, "Readme", appEntry.ReadmeUrl);
         AppendRegistryNumber(sb, key, "EstimatedSize", sizeInKilobytes);
         AppendRegistryNumber(sb, key, "NoModify", appEntry.NoModify ? 1 : 0);
         AppendRegistryNumber(sb, key, "NoRepair", appEntry.NoRepair ? 1 : 0);
@@ -780,6 +832,14 @@ public sealed class InfParserService : IInfParserService
 
     private static void AppendRegistryString(StringBuilder sb, string key, string valueName, string value)
         => sb.AppendLine($"{key},\"{valueName}\",,\"{InfEscapeStringValue(value)}\"");
+
+    private static void AppendRegistryLink(StringBuilder sb, string key, string valueName, string? link)
+    {
+        if (!string.IsNullOrWhiteSpace(link))
+            AppendRegistryString(sb, key, valueName, EscapeInfPercent(link.Trim()));
+    }
+
+    private static string ToSingleParagraph(string text) => Regex.Replace(text, @"\s+", " ").Trim();
 
     private static void AppendRegistryNumber(StringBuilder sb, string key, string valueName, int value)
         => sb.AppendLine($"{key},\"{valueName}\",0x00010001,{value}");
@@ -803,10 +863,15 @@ public sealed class InfParserService : IInfParserService
         sb.AppendLine($"GeneratorSource=\"{InfEscapeStringValue(generator.Source)}\"");
     }
 
-    private static void AppendCustomMetadataSection(StringBuilder sb, InstallScope scope)
+    private static void AppendCustomMetadataSection(StringBuilder sb, InfFile infFile)
     {
         sb.AppendLine($"[{CustomMetadataSection}]");
-        sb.AppendLine($"{InstallScopeKey}=\"{scope}\"");
+        sb.AppendLine($"{InstallScopeKey}=\"{infFile.Scope}\"");
+        sb.AppendLine($"{AskForInstallScopeKey}={(infFile.AskForInstallScope ? 1 : 0)}");
+        sb.AppendLine($"{SwitchToSchemeKey}={(infFile.SwitchToScheme ? 1 : 0)}");
+        AppendCustomText(sb, DescriptionKey, infFile.Description);
+        AppendCustomString(sb, ArtistKey, infFile.Artist);
+        AppendCustomText(sb, LicenseKey, infFile.License);
     }
 
     private void AppendCustomAppDataSection(StringBuilder sb, AppEntry appEntry)
@@ -814,6 +879,8 @@ public sealed class InfParserService : IInfParserService
         sb.AppendLine($"[{CustomAppDataSection}]");
         AppendCustomString(sb, InfoUrlKey, appEntry.InfoUrl);
         AppendCustomString(sb, HelpUrlKey, appEntry.HelpUrl);
+        AppendCustomString(sb, UpdateInfoUrlKey, appEntry.UpdateInfoUrl);
+        AppendCustomString(sb, ReadmeUrlKey, appEntry.ReadmeUrl);
         sb.AppendLine($"{NoModifyKey}={(appEntry.NoModify ? 1 : 0)}");
         sb.AppendLine($"{NoRepairKey}={(appEntry.NoRepair ? 1 : 0)}");
         var icon = _cursorAssignmentRepository.GetAllAssignments().FirstOrDefault(assignment => assignment.Id == appEntry.IconAssignmentId);
@@ -826,6 +893,15 @@ public sealed class InfParserService : IInfParserService
             sb.AppendLine($"{key}=\"{InfEscapeStringValue(EscapeInfPercent(value.Trim()))}\"");
     }
 
+    private static void AppendCustomText(StringBuilder sb, string key, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        foreach (var line in text.ReplaceLineEndings("\n").Trim('\n').TrimEnd().Split('\n'))
+            sb.AppendLine($"{key}=\"{InfEscapeStringValue(EscapeInfPercent(line.TrimEnd()))}\"");
+    }
+
     private static string ToInfValue(InfSignature signature) => signature switch
     {
         InfSignature.Chicago => Constants.ChicagoSignature,
@@ -834,5 +910,5 @@ public sealed class InfParserService : IInfParserService
     };
 
     private static string InfEscapeStringValue(string value)
-        => value.Replace("\"", "\"\"");
+        => value.ReplaceLineEndings(" ").Replace("\"", "\"\"");
 }

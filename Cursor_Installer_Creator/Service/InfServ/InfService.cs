@@ -178,7 +178,7 @@ public sealed class InfService : IInfService
             var tempStorageFolder = await _storageService.StorageProvider.TryGetFolderFromPathAsync(tempDir)
                 ?? throw new InvalidOperationException($"Could not resolve temp directory as a storage folder: {tempDir}");
 
-            await _infFileRepository.WriteInfPackageAsync(infFile, tempStorageFolder, cancellationToken: cancellationToken);
+            await _infFileRepository.WriteInstallFilesAsync(infFile, tempStorageFolder, cancellationToken);
 
             var rundllPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "rundll32.exe");
             var arguments = $"setupapi,InstallHinfSection DefaultInstall 132 .\\{Constants.DefaultInstallerFileName}";
@@ -220,7 +220,8 @@ public sealed class InfService : IInfService
                     throw new InvalidOperationException($"Cursor installation failed (rundll32 exit code {process.ExitCode}).");
                 }
 
-                _systemCursorService.ReloadCursors();
+                if (infFile.SwitchToScheme)
+                    _systemCursorService.ReloadCursors();
                 _logger.LogInformation("Cursor package installed successfully: {SchemeName}", infFile.SchemeName);
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
