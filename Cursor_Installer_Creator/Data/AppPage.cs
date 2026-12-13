@@ -4,5 +4,6 @@ public enum AppPage
 {
     Cursors,
     Metadata,
+    AppEntry,
     Settings,
 }

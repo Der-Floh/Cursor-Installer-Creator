@@ -26,7 +26,7 @@ public sealed partial class CursorInstallerMainContainer : UserControl
     private bool _isSyncingSelection;
     private double _uiScale = 1;
 
-    public CursorInstallerMainContainer(CursorsPage cursorsPage, MetadataPage metadataPage, SettingsPage settingsPage, INotificationService notificationService, INavigationService navigationService, ISettingsService settingsService, ITopLevelProvider topLevelProvider)
+    public CursorInstallerMainContainer(CursorsPage cursorsPage, MetadataPage metadataPage, AppEntryPage appEntryPage, SettingsPage settingsPage, INotificationService notificationService, INavigationService navigationService, ISettingsService settingsService, ITopLevelProvider topLevelProvider)
     {
         InitializeComponent();
 
@@ -34,6 +34,7 @@ public sealed partial class CursorInstallerMainContainer : UserControl
         {
             [AppPage.Cursors] = cursorsPage,
             [AppPage.Metadata] = metadataPage,
+            [AppPage.AppEntry] = appEntryPage,
             [AppPage.Settings] = settingsPage,
         };
         _navigationService = navigationService;

@@ -19,7 +19,9 @@ public sealed partial class InfFile : ObservableObject
     public partial Version? DriverVer { get; set; }
 
     [ObservableProperty]
-    public partial string? CursorDirectory { get; set; }
+    public partial InstallScope Scope { get; set; }
+
+    public AppEntry AppEntry { get; init; } = new();
 
     public ObservableCollection<InfCursorEntry> Cursors { get; } = [];
 
@@ -35,7 +37,8 @@ public sealed partial class InfFile : ObservableObject
         Provider = Provider,
         Signature = Signature,
         DriverVer = DriverVer,
-        CursorDirectory = CursorDirectory,
+        Scope = Scope,
+        AppEntry = AppEntry.Clone(),
     };
 
     public InfFile WithProvider(string provider)

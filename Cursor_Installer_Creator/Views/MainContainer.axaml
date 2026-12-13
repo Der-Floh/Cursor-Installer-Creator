@@ -36,6 +36,11 @@
                                 <ui:FASymbolIconSource Symbol="Tag"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
+                        <ui:FANavigationViewItem Content="App entry" Tag="{x:Static data:AppPage.AppEntry}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ui:FASymbolIconSource Symbol="AllApps"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
                     </ui:FANavigationView.MenuItems>
                     <ui:FANavigationView.FooterMenuItems>
                         <ui:FANavigationViewItem Content="Settings" Tag="{x:Static data:AppPage.Settings}">
@@ -48,7 +53,7 @@
                 </ui:FANavigationView>
 
                 <Border Grid.Row="2" Name="BottomTabs" Classes="bottomTabs" IsVisible="False">
-                    <UniformGrid Name="TabStrip" Columns="3" ColumnSpacing="8">
+                    <UniformGrid Name="TabStrip" Columns="4" ColumnSpacing="8">
                         <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.Cursors}" IsCheckedChanged="Tab_IsCheckedChanged">
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
@@ -65,6 +70,15 @@
                                     <ui:FASymbolIcon Symbol="Tag" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="Metadata" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.AppEntry}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ui:FASymbolIcon Symbol="AllApps" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="App entry" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.Settings}" IsCheckedChanged="Tab_IsCheckedChanged">

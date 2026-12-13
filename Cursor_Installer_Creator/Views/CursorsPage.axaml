@@ -46,7 +46,7 @@
 
                 <Button Grid.Column="1" Margin="0,0,8,0"
                         Command="{Binding InstallCursorCommand}" IsVisible="{Binding CanInstall}"
-                        ToolTip.Tip="Copies the cursors to the Windows cursor folder and applies the scheme. Windows asks for administrator approval.">
+                        ToolTip.Tip="Installs the pointers and applies the scheme. Installing for all users asks for administrator approval.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FAProgressRing Classes="buttonRing" IsIndeterminate="True" IsVisible="{Binding InstallingCursor}"/>
                         <ui:FAPathIcon Classes="buttonIcon" Data="{StaticResource ShieldIcon}" IsVisible="{Binding !InstallingCursor}"/>

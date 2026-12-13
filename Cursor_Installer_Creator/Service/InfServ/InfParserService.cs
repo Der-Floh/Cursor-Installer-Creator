@@ -74,15 +74,7 @@ public sealed class InfParserService : IInfParserService
         ReadVersion(parsed, inf);
         _logger.LogDebug("INF version: Provider={Provider}, Signature={Signature}, DriverVer={DriverVer}", inf.Provider, inf.Signature, inf.DriverVer);
 
-        if (parsed.Strings.TryGetValue("CUR_DIR", out var curDir) && !string.IsNullOrWhiteSpace(curDir))
-        {
-            inf.CursorDirectory = curDir;
-            _logger.LogDebug("CUR_DIR={CurDir}", curDir);
-        }
-        else
-        {
-            _logger.LogDebug("CUR_DIR not found in [Strings]");
-        }
+        ReadAppEntry(parsed, inf);
 
         var diskSubdirs = ParseSourceDisksNames(parsed);
         var fileDisks = ParseSourceDisksFiles(parsed);
@@ -222,6 +214,36 @@ public sealed class InfParserService : IInfParserService
             ? InfSignature.WindowsNt
             : InfSignature.Chicago;
 
+    private void ReadAppEntry(ParsedInf parsed, InfFile inf)
+    {
+        foreach (var rawLine in parsed.Sections.Values.SelectMany(section => section.RawLines))
+        {
+            var fields = SplitCsvLike(rawLine)
+                .Select(x => Expand(Unquote(x), parsed.Strings))
+                .ToArray();
+
+            if (fields.Length < 5 || !InstallLayout.IsAppKey(fields[1]))
+                continue;
+
+            inf.AppEntry.IsEnabled = true;
+            ReadAppEntryValue(inf.AppEntry, fields[2], fields[4]);
+        }
+    }
+
+    private void ReadAppEntryValue(AppEntry appEntry, string valueName, string data)
+    {
+        if (valueName.Equals("URLInfoAbout", StringComparison.OrdinalIgnoreCase))
+            appEntry.InfoUrl = UnescapeInfPercent(data);
+        else if (valueName.Equals("HelpLink", StringComparison.OrdinalIgnoreCase))
+            appEntry.HelpUrl = UnescapeInfPercent(data);
+        else if (valueName.Equals("NoModify", StringComparison.OrdinalIgnoreCase))
+            appEntry.NoModify = data == "1";
+        else if (valueName.Equals("NoRepair", StringComparison.OrdinalIgnoreCase))
+            appEntry.NoRepair = data == "1";
+        else if (valueName.Equals("DisplayIcon", StringComparison.OrdinalIgnoreCase))
+            appEntry.IconAssignmentId = _cursorAssignmentRepository.GetAssignmentFromName(Path.GetFileNameWithoutExtension(ExtractFilenameFromAbsolutePath(data)), CursorAssignmentType.WindowsInstall)?.Id;
+    }
+
     private static bool TryReadSchemeEntry(ParsedInf parsed, CursorAssignment[] assignments, InfFile inf, Dictionary<string, string> diskSubdirs, Dictionary<string, (string DiskId, string Subdir)> fileDisks)
     {
         foreach (var section in parsed.Sections.Values)
@@ -240,13 +262,11 @@ public sealed class InfParserService : IInfParserService
                 var valueName = fields[2];
                 var data = fields[4];
 
-                if (!root.Equals("HKCU", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (!path.Equals(@"Control Panel\Cursors\Schemes", StringComparison.OrdinalIgnoreCase))
+                if (InstallLayout.FindSchemesKeyScope(root, path) is not { } scope)
                     continue;
 
                 inf.SchemeName = valueName;
+                inf.Scope = scope;
 
                 var cursorPaths = SplitCsvLike(data)
                     .Select(x => x.Trim())
@@ -544,15 +564,14 @@ public sealed class InfParserService : IInfParserService
 
     // ── Serialization ──────────────────────────────────────────────────────────
 
-    private static readonly HashSet<char> InvalidPathChars = [.. Path.GetInvalidFileNameChars()];
-
     public string Serialize(InfFile infFile)
     {
         ArgumentNullException.ThrowIfNull(infFile);
 
         var schemeName = infFile.SchemeName ?? Constants.DefaultInstallerSchemeName;
-        var safeFolderName = string.Concat(schemeName.Select(c => InvalidPathChars.Contains(c) ? '_' : c));
-        var cursorDir = infFile.CursorDirectory ?? @$"Cursors\{safeFolderName}";
+        var layout = InstallLayout.For(infFile);
+        var installDirectory = $"%{layout.DirectoryId}%\\%CUR_DIR%";
+        var withAppEntry = infFile.AppEntry.IsEnabled;
 
         // Sort entries by assignment order; unassigned entries go last.
         var entries = infFile.Cursors
@@ -579,6 +598,8 @@ public sealed class InfParserService : IInfParserService
             => (e.Cursor?.Assignment ?? e.Assignment)?.WindowsReg;
 
         var computed = entries.ToDictionary(e => e, e => (FileName: GetFileName(e), RegName: GetRegName(e)));
+        var cursorFiles = entries.Select(e => computed[e].FileName).OfType<string>().Distinct().ToArray();
+        string[] setupFiles = withAppEntry ? [Constants.DefaultInstallerFileName, Constants.UninstallScriptFileName] : [];
 
         var sb = new StringBuilder();
 
@@ -586,7 +607,8 @@ public sealed class InfParserService : IInfParserService
         var provider = string.IsNullOrWhiteSpace(infFile.Provider)
             ? Constants.DefaultInstallerProvider
             : infFile.Provider;
-        var driverVerDate = DateTime.Now.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
+        var today = DateTime.Now;
+        var driverVerDate = today.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
         var driverVerVersion = infFile.DriverVer?.ToString() ?? Constants.DefaultDriverVersion;
 
         AppendGeneratorSection(sb, GeneratorInfo.Current);
@@ -601,13 +623,21 @@ public sealed class InfParserService : IInfParserService
 
         // [DefaultInstall]
         sb.AppendLine("[DefaultInstall]");
-        sb.AppendLine("CopyFiles = Scheme.Cur");
-        sb.AppendLine("AddReg    = Scheme.Reg");
+        sb.AppendLine(withAppEntry ? "CopyFiles = Scheme.Cur, Scheme.Setup" : "CopyFiles = Scheme.Cur");
+        sb.AppendLine(withAppEntry ? "AddReg    = Scheme.Reg, Scheme.App" : "AddReg    = Scheme.Reg");
+        sb.AppendLine();
+
+        // [DefaultUninstall]
+        sb.AppendLine("[DefaultUninstall]");
+        sb.AppendLine("DelFiles  = Scheme.Cur");
+        sb.AppendLine(withAppEntry ? "DelReg    = Scheme.Unreg, Scheme.AppUnreg" : "DelReg    = Scheme.Unreg");
         sb.AppendLine();
 
         // [DestinationDirs]
         sb.AppendLine("[DestinationDirs]");
-        sb.AppendLine("Scheme.Cur = 10,\"%CUR_DIR%\"");
+        sb.AppendLine($"Scheme.Cur   = {layout.DirectoryId},\"%CUR_DIR%\"");
+        if (withAppEntry)
+            sb.AppendLine($"Scheme.Setup = {layout.DirectoryId},\"%CUR_DIR%\"");
         sb.AppendLine();
 
         // [SourceDisksNames]
@@ -617,21 +647,13 @@ public sealed class InfParserService : IInfParserService
 
         // [SourceDisksFiles]
         sb.AppendLine("[SourceDisksFiles]");
-        foreach (var fn in entries.Select(e => computed[e].FileName).Where(fn => !string.IsNullOrEmpty(fn)).Distinct())
-        {
+        foreach (var fn in cursorFiles.Concat(setupFiles))
             sb.AppendLine($"{fn} = 1");
-        }
         sb.AppendLine();
 
-        // [Scheme.Cur]
-        sb.AppendLine("[Scheme.Cur]");
-        foreach (var e in entries)
-        {
-            var fn = computed[e].FileName;
-            if (!string.IsNullOrEmpty(fn))
-                sb.AppendLine(fn);
-        }
-        sb.AppendLine();
+        AppendFileList(sb, "Scheme.Cur", cursorFiles);
+        if (withAppEntry)
+            AppendFileList(sb, "Scheme.Setup", setupFiles);
 
         // [Scheme.Reg]
         sb.AppendLine("[Scheme.Reg]");
@@ -641,7 +663,7 @@ public sealed class InfParserService : IInfParserService
             if (string.IsNullOrWhiteSpace(regName))
                 continue;
             var fn = computed[e].FileName;
-            var value = string.IsNullOrEmpty(fn) ? string.Empty : $"%10%\\%CUR_DIR%\\{fn}";
+            var value = string.IsNullOrEmpty(fn) ? string.Empty : $"{installDirectory}\\{fn}";
             sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"{regName}\",,\"{value}\"");
         }
 
@@ -652,20 +674,104 @@ public sealed class InfParserService : IInfParserService
             if (!entriesByAssignmentId.TryGetValue(a.Id, out var e))
                 return string.Empty;
             var fn = computed[e].FileName;
-            return string.IsNullOrEmpty(fn) ? string.Empty : $"%10%\\%CUR_DIR%\\{fn}";
+            return string.IsNullOrEmpty(fn) ? string.Empty : $"{installDirectory}\\{fn}";
         });
-        sb.AppendLine($"HKCU,\"Control Panel\\Cursors\\Schemes\",\"%SCHEME_NAME%\",,\"{string.Join(',', schemeValues)}\"");
+        sb.AppendLine($"{layout.RegistryRoot},\"{layout.SchemesKey}\",\"%SCHEME_NAME%\",,\"{string.Join(',', schemeValues)}\"");
         sb.AppendLine();
+
+        // [Scheme.Unreg]
+        sb.AppendLine("[Scheme.Unreg]");
+        sb.AppendLine($"{layout.RegistryRoot},\"{layout.SchemesKey}\",\"%SCHEME_NAME%\"");
+        sb.AppendLine();
+
+        if (withAppEntry)
+        {
+            var iconEntry = entries.FirstOrDefault(e => e.Assignment?.Id == infFile.AppEntry.IconAssignmentId && computed[e].FileName is not null)
+                ?? entries.FirstOrDefault(e => computed[e].FileName is not null);
+            var iconFile = iconEntry is null ? null : computed[iconEntry].FileName;
+            AppendAppEntrySections(sb, infFile.AppEntry, layout, installDirectory, driverVerVersion, today, iconFile, EstimateSizeInKilobytes(entries));
+        }
 
         // [Strings]
         sb.AppendLine("[Strings]");
         sb.AppendLine($"DISK_NAME   = \"{InfEscapeStringValue(schemeName)}\"");
         sb.AppendLine($"SCHEME_NAME = \"{InfEscapeStringValue(schemeName)}\"");
-        sb.AppendLine($"CUR_DIR     = \"{InfEscapeStringValue(cursorDir)}\"");
+        sb.AppendLine($"CUR_DIR     = \"{InfEscapeStringValue(layout.RelativeDirectory)}\"");
         sb.AppendLine($"PROVIDER    = \"{InfEscapeStringValue(provider)}\"");
 
         return sb.ToString();
     }
+
+    public string CreateUninstallScript(InfFile infFile)
+    {
+        ArgumentNullException.ThrowIfNull(infFile);
+
+        var lines = new List<string> { "@echo off" };
+        if (InstallLayout.For(infFile).RequiresAdmin)
+        {
+            lines.Add("fltmc >nul 2>&1 || (");
+            lines.Add("    powershell.exe -NoProfile -WindowStyle Hidden -Command \"Start-Process -FilePath '%~f0' -Verb RunAs -WindowStyle Hidden\"");
+            lines.Add("    exit /b");
+            lines.Add(")");
+        }
+
+        lines.Add("cd /d \"%SystemRoot%\"");
+        lines.Add($"\"%SystemRoot%\\System32\\rundll32.exe\" setupapi.dll,InstallHinfSection DefaultUninstall 132 %~dp0{Constants.DefaultInstallerFileName}");
+        lines.Add($"del /f /q \"%~dp0{Constants.DefaultInstallerFileName}\"");
+        lines.Add("(goto) 2>nul & del /f /q \"%~f0\" & rd \"%~dp0.\" & rd \"%~dp0..\" 2>nul");
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
+    private static void AppendFileList(StringBuilder sb, string section, IEnumerable<string> files)
+    {
+        sb.AppendLine($"[{section}]");
+        foreach (var file in files)
+            sb.AppendLine(file);
+        sb.AppendLine();
+    }
+
+    private static void AppendAppEntrySections(StringBuilder sb, AppEntry appEntry, InstallLayout layout, string installDirectory, string version, DateTime installDate, string? iconFile, int sizeInKilobytes)
+    {
+        var key = $"{layout.RegistryRoot},\"{layout.AppKey}\"";
+
+        sb.AppendLine("[Scheme.App]");
+        AppendRegistryString(sb, key, "DisplayName", "%SCHEME_NAME%");
+        AppendRegistryString(sb, key, "DisplayVersion", version);
+        AppendRegistryString(sb, key, "Publisher", "%PROVIDER%");
+        AppendRegistryString(sb, key, "InstallDate", installDate.ToString(Constants.InstallDateFormat, CultureInfo.InvariantCulture));
+        AppendRegistryString(sb, key, "InstallLocation", installDirectory);
+        AppendRegistryString(sb, key, "UninstallString", $"%11%\\cmd.exe /c \"{installDirectory}\\{Constants.UninstallScriptFileName}\"");
+        if (iconFile is not null)
+            AppendRegistryString(sb, key, "DisplayIcon", $"{installDirectory}\\{iconFile}");
+        if (!string.IsNullOrWhiteSpace(appEntry.InfoUrl))
+            AppendRegistryString(sb, key, "URLInfoAbout", EscapeInfPercent(appEntry.InfoUrl.Trim()));
+        if (!string.IsNullOrWhiteSpace(appEntry.HelpUrl))
+            AppendRegistryString(sb, key, "HelpLink", EscapeInfPercent(appEntry.HelpUrl.Trim()));
+        AppendRegistryNumber(sb, key, "EstimatedSize", sizeInKilobytes);
+        AppendRegistryNumber(sb, key, "NoModify", appEntry.NoModify ? 1 : 0);
+        AppendRegistryNumber(sb, key, "NoRepair", appEntry.NoRepair ? 1 : 0);
+        sb.AppendLine();
+
+        sb.AppendLine("[Scheme.AppUnreg]");
+        sb.AppendLine(key);
+        sb.AppendLine();
+    }
+
+    private static void AppendRegistryString(StringBuilder sb, string key, string valueName, string value)
+        => sb.AppendLine($"{key},\"{valueName}\",,\"{InfEscapeStringValue(value)}\"");
+
+    private static void AppendRegistryNumber(StringBuilder sb, string key, string valueName, int value)
+        => sb.AppendLine($"{key},\"{valueName}\",0x00010001,{value}");
+
+    private static int EstimateSizeInKilobytes(IEnumerable<InfCursorEntry> entries)
+    {
+        var bytes = entries.Sum(e => (long)(e.Cursor?.CursorBytes.Length ?? 0));
+        return (int)Math.Max(1, (bytes + 1023) / 1024);
+    }
+
+    private static string EscapeInfPercent(string value) => value.Replace("%", "%%");
+
+    private static string UnescapeInfPercent(string value) => value.Replace("%%", "%");
 
     private static void AppendGeneratorSection(StringBuilder sb, GeneratorInfo generator)
     {

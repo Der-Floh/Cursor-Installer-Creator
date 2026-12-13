@@ -17,6 +17,12 @@ public sealed partial class MetadataViewModel : ViewModelBase
         new() { Display = Constants.WindowsNtSignature, Value = InfSignature.WindowsNt },
     ];
 
+    public IReadOnlyList<ComboChoice<InstallScope>> Scopes { get; } =
+    [
+        new() { Display = "Current user", Value = InstallScope.CurrentUser },
+        new() { Display = "All users", Value = InstallScope.AllUsers },
+    ];
+
     public GeneratorInfo Generator { get; } = GeneratorInfo.Current;
     public string SchemeNamePlaceholder { get; } = Constants.DefaultInstallerSchemeName;
     public string DriverVersionPlaceholder { get; } = Constants.DefaultDriverVersion;
@@ -29,6 +35,9 @@ public sealed partial class MetadataViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial ComboChoice<InfSignature>? Signature { get; set; }
+
+    [ObservableProperty]
+    public partial ComboChoice<InstallScope>? Scope { get; set; }
 
     [ObservableProperty]
     public partial string? DriverVersion { get; set; }
@@ -115,6 +124,12 @@ public sealed partial class MetadataViewModel : ViewModelBase
             InfFile.Signature = value.Value;
     }
 
+    partial void OnScopeChanged(ComboChoice<InstallScope>? value)
+    {
+        if (value is not null)
+            InfFile.Scope = value.Value;
+    }
+
     partial void OnDriverVersionChanged(string? value)
     {
         HasDriverVersionError = !TryParseDriverVersion(value, out var version);
@@ -134,6 +149,7 @@ public sealed partial class MetadataViewModel : ViewModelBase
         OnPropertyChanged(nameof(SchemeName));
         OnPropertyChanged(nameof(Provider));
         Signature = Signatures.First(choice => choice.Value == InfFile.Signature);
+        Scope = Scopes.First(choice => choice.Value == InfFile.Scope);
         DriverVersion = InfFile.DriverVer?.ToString();
     }
 

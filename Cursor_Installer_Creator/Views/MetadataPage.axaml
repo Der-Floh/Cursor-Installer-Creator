@@ -61,6 +61,21 @@
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
 
+            <ui:FASettingsExpanderItem Classes="card" Content="Install for" Description="Current user installs to your user folder; all users installs to Program Files and needs administrator approval">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASymbolIconSource Symbol="People"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" AutomationProperties.Name="Install for" ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
             <TextBlock Classes="sectionHeader" Text="Generator"/>
             <TextBlock Classes="caption secondary" TextWrapping="Wrap" Margin="0,0,0,4" Text="Every .inf this app creates starts with a [CustomGenerator] section holding these values. They can't be changed."/>
             <ui:FASettingsExpanderItem Classes="card" Content="Name" Description="GeneratorName">

@@ -149,12 +149,14 @@ public sealed partial class App : Application
         services.AddTransient<CursorInstallerMainContainer>();
         services.AddTransient<CursorsPage>();
         services.AddTransient<MetadataPage>();
+        services.AddTransient<AppEntryPage>();
         services.AddTransient<SettingsPage>();
 
         // view models
         services.AddSingleton<CursorInstallerMainViewModel>();
         services.AddSingleton<CursorListViewModel>();
         services.AddSingleton<MetadataViewModel>();
+        services.AddSingleton<AppEntryViewModel>();
         services.AddSingleton<SettingsViewModel>();
     }
 

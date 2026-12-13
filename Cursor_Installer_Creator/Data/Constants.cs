@@ -17,6 +17,8 @@ public static class Constants
     public const string DefaultInstallerSchemeName = "My Custom Cursor";
     public const string DefaultInstallerProvider = "Your Name";
     public const string DefaultInstallerFileName = "install.inf";
+    public const string UninstallScriptFileName = "uninstall.cmd";
+    public const string InstallDateFormat = "yyyyMMdd";
     public const string InfFileExtension = ".inf";
 
     public static readonly string AppVersion = typeof(Constants).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";

@@ -185,7 +185,7 @@ public sealed class InfService : IInfService
                 FileName = "cmd.exe",
                 Arguments = $"/c \"{rundllPath} {arguments}\"",
                 WorkingDirectory = tempDir,
-                Verb = "runas",
+                Verb = InstallLayout.For(infFile).RequiresAdmin ? "runas" : string.Empty,
                 UseShellExecute = true,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden

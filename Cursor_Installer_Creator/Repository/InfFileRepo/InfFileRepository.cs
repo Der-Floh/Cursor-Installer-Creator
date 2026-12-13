@@ -107,13 +107,12 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
-        foreach (var cursorEntry in cleanedInfFile.Cursors)
+        foreach (var file in GetPackageFiles(cleanedInfFile))
         {
-            var fileName = $"{cursorEntry.Cursor!.Assignment!.WindowsInstall}.{cursorEntry.Cursor!.FileExtension}";
-            var cursorStorageFile = await destination.CreateFileAsync(fileName)
-                ?? throw new InvalidOperationException($"Could not create cursor file '{fileName}'.");
-            await using var stream = await cursorStorageFile.OpenWriteAsync();
-            await stream.WriteAsync(cursorEntry.Cursor.CursorBytes, cancellationToken);
+            var storageFile = await destination.CreateFileAsync(file.Name)
+                ?? throw new InvalidOperationException($"Could not create package file '{file.Name}'.");
+            await using var stream = await storageFile.OpenWriteAsync();
+            await stream.WriteAsync(file.Content, cancellationToken);
         }
 
         var infStorageFile = await destination.CreateFileAsync(Constants.DefaultInstallerFileName)
@@ -145,17 +144,14 @@ public sealed class InfFileRepository : IInfFileRepository
     {
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
 
-        foreach (var cursorEntry in infFile.Cursors)
+        foreach (var file in GetPackageFiles(infFile))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var cursor = cursorEntry.Cursor!;
-            var entryName = $"{cursor.Assignment!.WindowsInstall}.{cursor.FileExtension}";
-
-            var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            var entry = archive.CreateEntry(file.Name, CompressionLevel.Optimal);
 
             await using var entryStream = entry.Open();
-            await entryStream.WriteAsync(cursor.CursorBytes, cancellationToken);
+            await entryStream.WriteAsync(file.Content, cancellationToken);
         }
 
         await WriteInfEntryAsync(archive, infFile);
@@ -181,17 +177,9 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
-        var cursors = new Dictionary<string, string>(cleanedInfFile.Cursors.Count);
-        foreach (var cursorEntry in cleanedInfFile.Cursors)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var cursor = cursorEntry.Cursor!;
-            var fileName = $"{cursor.Assignment!.WindowsInstall}.{cursor.FileExtension}";
-            cursors[fileName] = EncodeGzipBase64(cursor.CursorBytes);
-        }
-
+        var files = GetPackageFiles(cleanedInfFile).ToDictionary(file => file.Name, file => EncodeGzipBase64(file.Content));
         var infContent = _infParserService.Serialize(cleanedInfFile);
-        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile.SchemeName!, cleanedInfFile.Provider!, cursors, infContent, cancellationToken);
+        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, files, infContent, cancellationToken);
 
         var installerFileName = cleanedInfFile.SchemeName!.Replace(" ", "_");
         var installerFile = await destination.CreateFileAsync($"{installerFileName}-Setup.bat")
@@ -202,22 +190,42 @@ public sealed class InfFileRepository : IInfFileRepository
         await writer.WriteAsync(scriptContent);
     }
 
-    private static async Task<string> BuildInstallerScriptAsync(string schemeName, string provider, Dictionary<string, string> cursors, string infContent, CancellationToken cancellationToken)
+    private static async Task<string> BuildInstallerScriptAsync(InfFile infFile, Dictionary<string, string> files, string infContent, CancellationToken cancellationToken)
     {
         using var stream = AssetLoader.Open(new Uri($"avares://{nameof(Cursor_Installer_Creator)}/Resources/inf-installer.ps1"));
         using var reader = new StreamReader(stream, _utf8NoBom);
         var template = await reader.ReadToEndAsync(cancellationToken);
 
-        var cursorsDict = string.Join(Environment.NewLine + "    ", cursors.Select(kv => $"'{kv.Key}' = '{kv.Value}'"));
+        var schemeName = infFile.SchemeName!;
+        var provider = infFile.Provider!;
+        var layout = InstallLayout.For(infFile);
+        var filesDict = string.Join(Environment.NewLine + "    ", files.Select(kv => $"'{kv.Key}' = '{kv.Value}'"));
 
         return template
+            .Replace("{{SCHEME_NAME_ESCAPED}}", EscapePowerShellLiteral(schemeName))
+            .Replace("{{PROVIDER_ESCAPED}}", EscapePowerShellLiteral(provider))
             .Replace("{{SCHEME_NAME}}", schemeName)
             .Replace("{{PROVIDER}}", provider)
+            .Replace("{{REQUIRES_ADMIN}}", layout.RequiresAdmin ? "true" : "false")
+            .Replace("{{SCHEMES_KEY}}", layout.PowerShellSchemesKey)
             // Some auto-formatters expand {{token}} to { { token } } inside PS1 files; the second Replace handles that.
-            .Replace("{{CURSORS_DICT}}", cursorsDict).Replace("{ { CURSORS_DICT } }", cursorsDict)
-            .Replace("{{INF_CONTENT}}", infContent.TrimEnd())
-            .Replace("{{SCHEME_NAME_ESCAPED}}", schemeName.Replace("'", "''"));
+            .Replace("{{FILES_DICT}}", filesDict).Replace("{ { FILES_DICT } }", filesDict)
+            .Replace("{{INF_CONTENT}}", infContent.TrimEnd());
     }
+
+    private IEnumerable<PackageFile> GetPackageFiles(InfFile infFile)
+    {
+        foreach (var cursorEntry in infFile.Cursors)
+        {
+            var cursor = cursorEntry.Cursor!;
+            yield return new PackageFile($"{cursor.Assignment!.WindowsInstall}.{cursor.FileExtension}", cursor.CursorBytes);
+        }
+
+        if (infFile.AppEntry.IsEnabled)
+            yield return new PackageFile(Constants.UninstallScriptFileName, _utf8NoBom.GetBytes(_infParserService.CreateUninstallScript(infFile)));
+    }
+
+    private static string EscapePowerShellLiteral(string value) => value.Replace("'", "''");
 
     private static string EncodeGzipBase64(byte[] data)
     {
@@ -228,6 +236,8 @@ public sealed class InfFileRepository : IInfFileRepository
         }
         return Convert.ToBase64String(output.ToArray());
     }
+
+    private sealed record PackageFile(string Name, byte[] Content);
 
     private async Task<InfFile> CreateCleanedInfFileAsync(InfFile infFile)
     {
