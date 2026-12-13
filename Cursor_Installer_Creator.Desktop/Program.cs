@@ -1,4 +1,9 @@
 ﻿using Avalonia;
+
+using Cursor_Installer_Creator.Service.EncodingServ;
+
+using Microsoft.Extensions.DependencyInjection;
+
 using Velopack;
 
 namespace Cursor_Installer_Creator.Desktop;
@@ -17,7 +22,7 @@ internal sealed class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+        => AppBuilder.Configure(() => new App(services => services.AddSingleton<IAnsiEncodingService, SystemAnsiEncodingService>()))
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()

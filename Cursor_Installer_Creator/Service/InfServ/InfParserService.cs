@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
 using System.Text;
+using System.Text.Unicode;
 
 using Cursor_Installer_Creator.Data;
 using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
+using Cursor_Installer_Creator.Service.EncodingServ;
 
 using Microsoft.Extensions.Logging;
 
@@ -13,11 +15,13 @@ public sealed class InfParserService : IInfParserService
     private const string CopyIgnoringVersionFlag = "0x00000004";
 
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
+    private readonly IAnsiEncodingService _ansiEncodingService;
     private readonly ILogger<InfParserService> _logger;
 
-    public InfParserService(ICursorAssignmentRepository cursorAssignmentRepository, ILogger<InfParserService> logger)
+    public InfParserService(ICursorAssignmentRepository cursorAssignmentRepository, IAnsiEncodingService ansiEncodingService, ILogger<InfParserService> logger)
     {
         _cursorAssignmentRepository = cursorAssignmentRepository;
+        _ansiEncodingService = ansiEncodingService;
         _logger = logger;
     }
 
@@ -32,23 +36,16 @@ public sealed class InfParserService : IInfParserService
         return BuildInfFile(parsed);
     }
 
-    public async Task<InfFile> ParseAsync(Stream stream, Encoding? encoding = null, CancellationToken cancellationToken = default)
+    public async Task<InfFile> ParseAsync(Stream stream, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
         if (!stream.CanRead)
             throw new ArgumentException("The provided stream must be readable.", nameof(stream));
 
-        encoding ??= Encoding.UTF8;
-
-        using var reader = new StreamReader(
-            stream,
-            encoding,
-            detectEncodingFromByteOrderMarks: true,
-            bufferSize: 4096,
-            leaveOpen: true);
-
-        var content = await reader.ReadToEndAsync(cancellationToken);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken);
+        var content = Decode(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
         _logger.LogDebug("Read {Length} characters from INF stream", content.Length);
         var infFile = Parse(content);
         var sorted = infFile.Cursors.OrderBy(c => c.Assignment?.Order).ToList();
@@ -56,6 +53,18 @@ public sealed class InfParserService : IInfParserService
         foreach (var entry in sorted)
             infFile.Cursors.Add(entry);
         return infFile;
+    }
+
+    private string Decode(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith(Encoding.Unicode.Preamble))
+            return Encoding.Unicode.GetString(bytes[Encoding.Unicode.Preamble.Length..]);
+        if (bytes.StartsWith(Encoding.BigEndianUnicode.Preamble))
+            return Encoding.BigEndianUnicode.GetString(bytes[Encoding.BigEndianUnicode.Preamble.Length..]);
+        if (bytes.StartsWith(Encoding.UTF8.Preamble))
+            return Encoding.UTF8.GetString(bytes[Encoding.UTF8.Preamble.Length..]);
+
+        return Utf8.IsValid(bytes) ? Encoding.UTF8.GetString(bytes) : _ansiEncodingService.Decode(bytes);
     }
 
     public Task<InfFile> ParseAsync(string content, CancellationToken cancellationToken = default)

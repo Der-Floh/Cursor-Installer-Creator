@@ -10,6 +10,7 @@ using Cursor_Installer_Creator.Repository.InfFileRepo;
 using Cursor_Installer_Creator.Repository.SettingsRepo;
 using Cursor_Installer_Creator.Repository.UninstallerRepo;
 using Cursor_Installer_Creator.Service.CursorServ;
+using Cursor_Installer_Creator.Service.EncodingServ;
 using Cursor_Installer_Creator.Service.GithubServ;
 using Cursor_Installer_Creator.Service.InfServ;
 using Cursor_Installer_Creator.Service.LauncherServ;
@@ -136,6 +137,7 @@ public sealed partial class App : Application
         services.AddSingleton<ICursorService, CursorService>();
         services.AddSingleton<IInfService, InfService>();
         services.AddSingleton<IInfParserService, InfParserService>();
+        services.AddSingleton<IAnsiEncodingService, Windows1252EncodingService>();
         services.AddSingleton<IGithubService, GithubService>();
         services.AddSingleton<ITopLevelProvider, TopLevelProvider>();
         services.AddSingleton<IStorageService, StorageService>();
