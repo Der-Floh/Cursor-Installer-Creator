@@ -7,13 +7,13 @@
   <ItemGroup>
     <!-- Avalonia packages -->
     <!-- Important: keep version in sync! -->
-    <PackageVersion Include="Avalonia" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.1.5" />
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Browser" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Browser" Version="12.2.1" />
     <!-- DataGrid has its own release line; FluentAvalonia pulls it in -->
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
@@ -21,9 +21,9 @@
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="Ico.Reader" Version="2.0.0" />
     <PackageVersion Include="Ani.Reader" Version="2.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 </Project>
