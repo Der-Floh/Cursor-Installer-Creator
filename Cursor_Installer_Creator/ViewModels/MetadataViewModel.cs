@@ -36,7 +36,10 @@ public sealed partial class MetadataViewModel : ViewModelBase
     public partial ComboChoice<InfSignature>? Signature { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstallsForAllUsers))]
     public partial ComboChoice<InstallScope>? Scope { get; set; }
+
+    public bool InstallsForAllUsers => Scope?.Value == InstallScope.AllUsers;
 
     [ObservableProperty]
     public partial string? DriverVersion { get; set; }
