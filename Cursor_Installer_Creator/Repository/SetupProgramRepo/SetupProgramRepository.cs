@@ -38,7 +38,7 @@ public sealed class SetupProgramRepository : ISetupProgramRepository
     private byte[] CompressUninstaller()
     {
         var setupProgram = _setupProgram.Value;
-        var compressed = SzddCompressor.Compress(setupProgram, Constants.UninstallerFileName[^1]);
+        var compressed = SzddCompressor.Compress(setupProgram);
         _logger.LogDebug("Compressed the uninstaller from {Size} to {CompressedSize} bytes", setupProgram.Length, compressed.Length);
         return compressed;
     }

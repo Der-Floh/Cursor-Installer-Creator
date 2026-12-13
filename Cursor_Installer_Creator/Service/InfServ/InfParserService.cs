@@ -14,6 +14,7 @@ public sealed class InfParserService : IInfParserService
 {
     private const string CopyIgnoringVersionFlag = "0x00000004";
     private const string CustomGeneratorSection = "CustomGenerator";
+    private const string CustomMetadataSection = "CustomMetadata";
     private const string CustomAppDataSection = "CustomAppData";
     private const string InstallScopeKey = "InstallScope";
     private const string InfoUrlKey = "InfoUrl";
@@ -116,7 +117,7 @@ public sealed class InfParserService : IInfParserService
 
     private static void ReadInstallScope(ParsedInf parsed, InfFile inf)
     {
-        if (!parsed.Sections.TryGetValue(CustomGeneratorSection, out var section))
+        if (!parsed.Sections.TryGetValue(CustomMetadataSection, out var section))
             return;
 
         foreach (var directive in section.Directives.Where(directive => directive.Key.Equals(InstallScopeKey, StringComparison.OrdinalIgnoreCase)))
@@ -628,7 +629,7 @@ public sealed class InfParserService : IInfParserService
 
         var computed = entries.ToDictionary(e => e, e => (FileName: GetFileName(e), RegName: GetRegName(e)));
         var cursorFiles = entries.Select(e => computed[e].FileName).OfType<string>().Distinct().ToArray();
-        string[] setupFiles = withAppEntry ? [Constants.DefaultInstallerFileName, Constants.UninstallerFileName] : [];
+        string[] setupFiles = withAppEntry ? [Constants.DefaultInstallerFileName, Constants.CompressedUninstallerFileName] : [];
 
         var sb = new StringBuilder();
 
@@ -640,7 +641,10 @@ public sealed class InfParserService : IInfParserService
         var driverVerDate = today.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
         var driverVerVersion = infFile.DriverVer?.ToString() ?? Constants.DefaultDriverVersion;
 
-        AppendGeneratorSection(sb, GeneratorInfo.Current, infFile.Scope);
+        AppendGeneratorSection(sb, GeneratorInfo.Current);
+        sb.AppendLine();
+
+        AppendCustomMetadataSection(sb, infFile.Scope);
         sb.AppendLine();
 
         if (withAppEntry)
@@ -688,7 +692,7 @@ public sealed class InfParserService : IInfParserService
 
         AppendFileList(sb, "Scheme.Cur", cursorFiles);
         if (withAppEntry)
-            AppendFileList(sb, "Scheme.Setup", [Constants.DefaultInstallerFileName, $"{Constants.UninstallerFileName},,,{CopyIgnoringVersionFlag}"]);
+            AppendFileList(sb, "Scheme.Setup", [Constants.DefaultInstallerFileName, $"{Constants.UninstallerFileName},{Constants.CompressedUninstallerFileName},,{CopyIgnoringVersionFlag}"]);
 
         // [Scheme.Reg]
         sb.AppendLine("[Scheme.Reg]");
@@ -790,13 +794,18 @@ public sealed class InfParserService : IInfParserService
 
     private static string UnescapeInfPercent(string value) => value.Replace("%%", "%");
 
-    private static void AppendGeneratorSection(StringBuilder sb, GeneratorInfo generator, InstallScope scope)
+    private static void AppendGeneratorSection(StringBuilder sb, GeneratorInfo generator)
     {
         sb.AppendLine($"[{CustomGeneratorSection}]");
         sb.AppendLine($"GeneratorName=\"{InfEscapeStringValue(generator.Name)}\"");
         sb.AppendLine($"GeneratorVersion=\"{InfEscapeStringValue(generator.Version)}\"");
         sb.AppendLine($"GeneratorAuthor=\"{InfEscapeStringValue(generator.Author)}\"");
         sb.AppendLine($"GeneratorSource=\"{InfEscapeStringValue(generator.Source)}\"");
+    }
+
+    private static void AppendCustomMetadataSection(StringBuilder sb, InstallScope scope)
+    {
+        sb.AppendLine($"[{CustomMetadataSection}]");
         sb.AppendLine($"{InstallScopeKey}=\"{scope}\"");
     }
 

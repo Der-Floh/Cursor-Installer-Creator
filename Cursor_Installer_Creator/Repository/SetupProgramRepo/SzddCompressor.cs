@@ -9,6 +9,7 @@ public static class SzddCompressor
 {
     private const int HeaderLength = 14;
     private const byte CompressionMode = (byte)'A';
+    private const byte NoReplacedFileNameCharacter = 0;
     private const int WindowSize = 4096;
     private const int WindowMask = WindowSize - 1;
     private const int WindowStart = WindowSize - 16;
@@ -22,23 +23,23 @@ public static class SzddCompressor
     private static readonly byte[] Signature = [0x53, 0x5A, 0x44, 0x44, 0x88, 0xF0, 0x27, 0x33];
 
     /// <summary>
-    /// Compresses <paramref name="data"/>. <paramref name="replacedFileNameCharacter"/> is the last character of the
-    /// original file name, which the compressed file name replaces with an underscore.
+    /// Compresses <paramref name="data"/>. The file name stays the .inf's job: it names the compressed file as the copy
+    /// source and the expanded file as the destination.
     /// </summary>
-    public static byte[] Compress(ReadOnlySpan<byte> data, char replacedFileNameCharacter)
+    public static byte[] Compress(ReadOnlySpan<byte> data)
     {
         using var output = new MemoryStream(HeaderLength + data.Length);
-        WriteHeader(output, data.Length, replacedFileNameCharacter);
+        WriteHeader(output, data.Length);
         WriteBody(output, data);
         return output.ToArray();
     }
 
-    private static void WriteHeader(Stream output, int length, char replacedFileNameCharacter)
+    private static void WriteHeader(Stream output, int length)
     {
         Span<byte> header = stackalloc byte[HeaderLength];
         Signature.CopyTo(header);
         header[Signature.Length] = CompressionMode;
-        header[Signature.Length + 1] = (byte)replacedFileNameCharacter;
+        header[Signature.Length + 1] = NoReplacedFileNameCharacter;
         BinaryPrimitives.WriteInt32LittleEndian(header[(Signature.Length + 2)..], length);
         output.Write(header);
     }
