@@ -60,7 +60,6 @@
                     </StackPanel>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
-
             <ui:FASettingsExpanderItem Classes="card" Content="Install for" Description="Current user installs to your user folder; all users installs to Program Files and needs administrator approval">
                 <ui:FASettingsExpanderItem.IconSource>
                     <ui:FASymbolIconSource Symbol="People"/>
@@ -73,41 +72,6 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-
-            <TextBlock Classes="sectionHeader" Text="Generator"/>
-            <TextBlock Classes="caption secondary" TextWrapping="Wrap" Margin="0,0,0,4" Text="Every .inf this app creates starts with a [CustomGenerator] section holding these values. They can't be changed."/>
-            <ui:FASettingsExpanderItem Classes="card" Content="Name" Description="GeneratorName">
-                <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FAImageIconSource Source="{StaticResource AppIcon}"/>
-                </ui:FASettingsExpanderItem.IconSource>
-                <ui:FASettingsExpanderItem.Footer>
-                    <TextBox Classes="settingsControl" AutomationProperties.Name="Generator name" Text="{Binding Generator.Name, Mode=OneWay}" IsEnabled="False"/>
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Classes="card" Content="Version" Description="GeneratorVersion">
-                <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Tag"/>
-                </ui:FASettingsExpanderItem.IconSource>
-                <ui:FASettingsExpanderItem.Footer>
-                    <TextBox Classes="settingsControl" AutomationProperties.Name="Generator version" Text="{Binding Generator.Version, Mode=OneWay}" IsEnabled="False"/>
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Classes="card" Content="Author" Description="GeneratorAuthor">
-                <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Contact"/>
-                </ui:FASettingsExpanderItem.IconSource>
-                <ui:FASettingsExpanderItem.Footer>
-                    <TextBox Classes="settingsControl" AutomationProperties.Name="Generator author" Text="{Binding Generator.Author, Mode=OneWay}" IsEnabled="False"/>
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Classes="card" Content="Source" Description="GeneratorSource">
-                <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Link"/>
-                </ui:FASettingsExpanderItem.IconSource>
-                <ui:FASettingsExpanderItem.Footer>
-                    <TextBox Classes="settingsControl" AutomationProperties.Name="Generator source" Text="{Binding Generator.Source, Mode=OneWay}" IsEnabled="False"/>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
         </StackPanel>

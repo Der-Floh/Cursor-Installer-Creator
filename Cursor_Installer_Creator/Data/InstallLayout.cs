@@ -32,13 +32,6 @@ public sealed class InstallLayout
         _ => throw new NotSupportedException($"Unsupported install scope: {Scope}"),
     };
 
-    public string DisplayDirectory => Scope switch
-    {
-        InstallScope.CurrentUser => $@"%LocalAppData%\{RelativeDirectory}",
-        InstallScope.AllUsers => $@"%ProgramFiles%\{RelativeDirectory}",
-        _ => throw new NotSupportedException($"Unsupported install scope: {Scope}"),
-    };
-
     public string RegistryRoot => Scope switch
     {
         InstallScope.CurrentUser => "HKCU",

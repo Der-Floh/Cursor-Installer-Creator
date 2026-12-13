@@ -18,7 +18,7 @@
             <TextBlock Classes="sectionHeader" Text="Registration"/>
             <ui:FASettingsExpanderItem Classes="card" Content="Register as an app" Description="Adds the scheme to Settings › Apps with an Uninstall button">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="AllApps"/>
+                    <ui:FAPathIconSource Data="{StaticResource AppsIcon}"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch AutomationProperties.Name="Register as an app" IsChecked="{Binding Entry.IsEnabled}"/>
@@ -59,7 +59,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Icon" Description="DisplayIcon, this pointer's file or the first replaced one">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FAPathIconSource Data="{StaticResource CursorIcon}"/>
+                        <ui:FASymbolIconSource Symbol="Image"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <ComboBox Classes="settingsControl" AutomationProperties.Name="Icon" ItemsSource="{Binding IconPointers}" SelectedItem="{Binding IconPointer}">
@@ -101,41 +101,6 @@
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <ToggleSwitch AutomationProperties.Name="Hide the Repair button" IsChecked="{Binding Entry.NoRepair}"/>
-                    </ui:FASettingsExpanderItem.Footer>
-                </ui:FASettingsExpanderItem>
-
-                <TextBlock Classes="sectionHeader" Text="Set automatically"/>
-                <TextBlock Classes="caption secondary" TextWrapping="Wrap" Margin="0,0,0,4" Text="These follow the package and where it installs, so they can't be changed here."/>
-                <ui:FASettingsExpanderItem Classes="card" Content="Install date" Description="InstallDate, the day the package is made">
-                    <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Calendar"/>
-                    </ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASettingsExpanderItem.Footer>
-                        <TextBox Classes="settingsControl" AutomationProperties.Name="Install date" Text="{Binding InstallDate, Mode=OneWay}" IsEnabled="False"/>
-                    </ui:FASettingsExpanderItem.Footer>
-                </ui:FASettingsExpanderItem>
-                <ui:FASettingsExpanderItem Classes="card" Content="Install location" Description="InstallLocation, from the install scope and scheme name">
-                    <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Folder"/>
-                    </ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASettingsExpanderItem.Footer>
-                        <TextBox Classes="settingsControl" AutomationProperties.Name="Install location" Text="{Binding InstallLocation, Mode=OneWay}" IsEnabled="False"/>
-                    </ui:FASettingsExpanderItem.Footer>
-                </ui:FASettingsExpanderItem>
-                <ui:FASettingsExpanderItem Classes="card" Content="Uninstall command" Description="UninstallString, runs uninstall.cmd from the install location">
-                    <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Delete"/>
-                    </ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASettingsExpanderItem.Footer>
-                        <TextBox Classes="settingsControl" AutomationProperties.Name="Uninstall command" Text="{Binding UninstallCommand, Mode=OneWay}" IsEnabled="False"/>
-                    </ui:FASettingsExpanderItem.Footer>
-                </ui:FASettingsExpanderItem>
-                <ui:FASettingsExpanderItem Classes="card" Content="Size" Description="EstimatedSize, in KB">
-                    <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Save"/>
-                    </ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASettingsExpanderItem.Footer>
-                        <TextBox Classes="settingsControl" AutomationProperties.Name="Size" Text="{Binding EstimatedSizeText, Mode=OneWay}" IsEnabled="False"/>
                     </ui:FASettingsExpanderItem.Footer>
                 </ui:FASettingsExpanderItem>
             </StackPanel>

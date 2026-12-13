@@ -23,7 +23,6 @@ public sealed partial class MetadataViewModel : ViewModelBase
         new() { Display = "All users", Value = InstallScope.AllUsers },
     ];
 
-    public GeneratorInfo Generator { get; } = GeneratorInfo.Current;
     public string SchemeNamePlaceholder { get; } = Constants.DefaultInstallerSchemeName;
     public string DriverVersionPlaceholder { get; } = Constants.DefaultDriverVersion;
 

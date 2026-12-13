@@ -38,7 +38,7 @@
                         </ui:FANavigationViewItem>
                         <ui:FANavigationViewItem Content="App entry" Tag="{x:Static data:AppPage.AppEntry}">
                             <ui:FANavigationViewItem.IconSource>
-                                <ui:FASymbolIconSource Symbol="AllApps"/>
+                                <ui:FAPathIconSource Data="{StaticResource AppsIcon}"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
                     </ui:FANavigationView.MenuItems>
@@ -76,7 +76,7 @@
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
                                     <Border Classes="tabPill"/>
-                                    <ui:FASymbolIcon Symbol="AllApps" FontSize="20"/>
+                                    <ui:FAPathIcon Data="{StaticResource AppsIcon}" Width="20" Height="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="App entry" HorizontalAlignment="Center"/>
                             </StackPanel>
