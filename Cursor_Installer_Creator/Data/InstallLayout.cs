@@ -4,6 +4,8 @@ public sealed class InstallLayout
 {
     private const int LocalAppDataDirectoryId = 16412;
     private const int ProgramFilesDirectoryId = 16422;
+    private const int UserSchemeSource = 1;
+    private const int SystemSchemeSource = 2;
     private const string SchemesFolder = "Cursor Schemes";
     private const string CurrentUserSchemesKey = @"Control Panel\Cursors\Schemes";
     private const string AllUsersSchemesKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes";
@@ -43,6 +45,13 @@ public sealed class InstallLayout
     {
         InstallScope.CurrentUser => CurrentUserSchemesKey,
         InstallScope.AllUsers => AllUsersSchemesKey,
+        _ => throw new NotSupportedException($"Unsupported install scope: {Scope}"),
+    };
+
+    public int SchemeSource => Scope switch
+    {
+        InstallScope.CurrentUser => UserSchemeSource,
+        InstallScope.AllUsers => SystemSchemeSource,
         _ => throw new NotSupportedException($"Unsupported install scope: {Scope}"),
     };
 

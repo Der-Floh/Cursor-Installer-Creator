@@ -332,7 +332,7 @@ public sealed class InfParserService : IInfParserService
                 if (!path.Equals(@"Control Panel\Cursors", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                if (valueName.Equals("Scheme Source", StringComparison.OrdinalIgnoreCase))
+                if (valueName.Length == 0 || valueName.Equals("Scheme Source", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 var assignment = _cursorAssignmentRepository.GetAssignmentFromName(
@@ -666,6 +666,8 @@ public sealed class InfParserService : IInfParserService
             var value = string.IsNullOrEmpty(fn) ? string.Empty : $"{installDirectory}\\{fn}";
             sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"{regName}\",,\"{value}\"");
         }
+        sb.AppendLine("HKCU,\"Control Panel\\Cursors\",,,\"%SCHEME_NAME%\"");
+        sb.AppendLine($"HKCU,\"Control Panel\\Cursors\",\"Scheme Source\",0x00010001,{layout.SchemeSource}");
 
         // Scheme CSV entry - always 17 positional slots in canonical Windows order.
         // Absent slots emit an empty string so that subsequent slots land in the correct position.
