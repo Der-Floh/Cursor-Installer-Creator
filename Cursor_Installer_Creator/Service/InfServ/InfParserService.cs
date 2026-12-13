@@ -13,6 +13,14 @@ namespace Cursor_Installer_Creator.Service.InfServ;
 public sealed class InfParserService : IInfParserService
 {
     private const string CopyIgnoringVersionFlag = "0x00000004";
+    private const string CustomGeneratorSection = "CustomGenerator";
+    private const string CustomAppDataSection = "CustomAppData";
+    private const string InstallScopeKey = "InstallScope";
+    private const string InfoUrlKey = "InfoUrl";
+    private const string HelpUrlKey = "HelpUrl";
+    private const string NoModifyKey = "NoModify";
+    private const string NoRepairKey = "NoRepair";
+    private const string IconKey = "Icon";
 
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly IAnsiEncodingService _ansiEncodingService;
@@ -93,16 +101,29 @@ public sealed class InfParserService : IInfParserService
         if (TryReadSchemeEntry(parsed, assignments, inf, diskSubdirs, fileDisks))
         {
             _logger.LogInformation("INF loaded via Scheme.Reg entry: SchemeName={SchemeName}, cursors={Count}", inf.SchemeName, inf.Cursors.Count);
-            LogSkippedEntries(inf);
-            return inf;
+        }
+        else
+        {
+            _logger.LogDebug("No Scheme.Reg entry found, falling back to per-cursor registry entries");
+            TryReadCursorEntries(parsed, inf, diskSubdirs, fileDisks);
+            _logger.LogInformation("INF loaded via per-cursor entries: SchemeName={SchemeName}, cursors={Count}", inf.SchemeName, inf.Cursors.Count);
         }
 
-        _logger.LogDebug("No Scheme.Reg entry found, falling back to per-cursor registry entries");
-        TryReadCursorEntries(parsed, inf, diskSubdirs, fileDisks);
-        _logger.LogInformation("INF loaded via per-cursor entries: SchemeName={SchemeName}, cursors={Count}", inf.SchemeName, inf.Cursors.Count);
+        ReadInstallScope(parsed, inf);
         LogSkippedEntries(inf);
-
         return inf;
+    }
+
+    private static void ReadInstallScope(ParsedInf parsed, InfFile inf)
+    {
+        if (!parsed.Sections.TryGetValue(CustomGeneratorSection, out var section))
+            return;
+
+        foreach (var directive in section.Directives.Where(directive => directive.Key.Equals(InstallScopeKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (Enum.TryParse<InstallScope>(Unquote(directive.Value), ignoreCase: true, out var scope) && Enum.IsDefined(scope))
+                inf.Scope = scope;
+        }
     }
 
     private void LogSkippedEntries(InfFile inf)
@@ -227,33 +248,30 @@ public sealed class InfParserService : IInfParserService
 
     private void ReadAppEntry(ParsedInf parsed, InfFile inf)
     {
-        foreach (var rawLine in parsed.Sections.Values.SelectMany(section => section.RawLines))
-        {
-            var fields = SplitCsvLike(rawLine)
-                .Select(x => Expand(Unquote(x), parsed.Strings))
-                .ToArray();
+        if (!parsed.Sections.TryGetValue(CustomAppDataSection, out var section))
+            return;
 
-            if (fields.Length < 5 || !InstallLayout.IsAppKey(fields[1]))
-                continue;
-
-            inf.AppEntry.IsEnabled = true;
-            ReadAppEntryValue(inf.AppEntry, fields[2], fields[4]);
-        }
+        inf.AppEntry.IsEnabled = true;
+        foreach (var directive in section.Directives)
+            ReadAppEntryValue(inf.AppEntry, directive.Key, UnescapeCustomString(directive.Value));
     }
 
-    private void ReadAppEntryValue(AppEntry appEntry, string valueName, string data)
+    private void ReadAppEntryValue(AppEntry appEntry, string key, string value)
     {
-        if (valueName.Equals("URLInfoAbout", StringComparison.OrdinalIgnoreCase))
-            appEntry.InfoUrl = UnescapeInfPercent(data);
-        else if (valueName.Equals("HelpLink", StringComparison.OrdinalIgnoreCase))
-            appEntry.HelpUrl = UnescapeInfPercent(data);
-        else if (valueName.Equals("NoModify", StringComparison.OrdinalIgnoreCase))
-            appEntry.NoModify = data == "1";
-        else if (valueName.Equals("NoRepair", StringComparison.OrdinalIgnoreCase))
-            appEntry.NoRepair = data == "1";
-        else if (valueName.Equals("DisplayIcon", StringComparison.OrdinalIgnoreCase))
-            appEntry.IconAssignmentId = _cursorAssignmentRepository.GetAssignmentFromName(Path.GetFileNameWithoutExtension(ExtractFilenameFromAbsolutePath(data)), CursorAssignmentType.WindowsInstall)?.Id;
+        if (key.Equals(InfoUrlKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.InfoUrl = value;
+        else if (key.Equals(HelpUrlKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.HelpUrl = value;
+        else if (key.Equals(NoModifyKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.NoModify = value == "1";
+        else if (key.Equals(NoRepairKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.NoRepair = value == "1";
+        else if (key.Equals(IconKey, StringComparison.OrdinalIgnoreCase))
+            appEntry.IconAssignmentId = _cursorAssignmentRepository.GetAssignmentFromName(value, CursorAssignmentType.WindowsReg)?.Id;
     }
+
+    private static string UnescapeCustomString(string value)
+        => UnescapeInfPercent(Unquote(value).Replace("\"\"", "\""));
 
     private static bool TryReadSchemeEntry(ParsedInf parsed, CursorAssignment[] assignments, InfFile inf, Dictionary<string, string> diskSubdirs, Dictionary<string, (string DiskId, string Subdir)> fileDisks)
     {
@@ -622,8 +640,14 @@ public sealed class InfParserService : IInfParserService
         var driverVerDate = today.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
         var driverVerVersion = infFile.DriverVer?.ToString() ?? Constants.DefaultDriverVersion;
 
-        AppendGeneratorSection(sb, GeneratorInfo.Current);
+        AppendGeneratorSection(sb, GeneratorInfo.Current, infFile.Scope);
         sb.AppendLine();
+
+        if (withAppEntry)
+        {
+            AppendCustomAppDataSection(sb, infFile.AppEntry);
+            sb.AppendLine();
+        }
 
         // [Version]
         sb.AppendLine("[Version]");
@@ -766,13 +790,31 @@ public sealed class InfParserService : IInfParserService
 
     private static string UnescapeInfPercent(string value) => value.Replace("%%", "%");
 
-    private static void AppendGeneratorSection(StringBuilder sb, GeneratorInfo generator)
+    private static void AppendGeneratorSection(StringBuilder sb, GeneratorInfo generator, InstallScope scope)
     {
-        sb.AppendLine("[CustomGenerator]");
+        sb.AppendLine($"[{CustomGeneratorSection}]");
         sb.AppendLine($"GeneratorName=\"{InfEscapeStringValue(generator.Name)}\"");
         sb.AppendLine($"GeneratorVersion=\"{InfEscapeStringValue(generator.Version)}\"");
         sb.AppendLine($"GeneratorAuthor=\"{InfEscapeStringValue(generator.Author)}\"");
         sb.AppendLine($"GeneratorSource=\"{InfEscapeStringValue(generator.Source)}\"");
+        sb.AppendLine($"{InstallScopeKey}=\"{scope}\"");
+    }
+
+    private void AppendCustomAppDataSection(StringBuilder sb, AppEntry appEntry)
+    {
+        sb.AppendLine($"[{CustomAppDataSection}]");
+        AppendCustomString(sb, InfoUrlKey, appEntry.InfoUrl);
+        AppendCustomString(sb, HelpUrlKey, appEntry.HelpUrl);
+        sb.AppendLine($"{NoModifyKey}={(appEntry.NoModify ? 1 : 0)}");
+        sb.AppendLine($"{NoRepairKey}={(appEntry.NoRepair ? 1 : 0)}");
+        var icon = _cursorAssignmentRepository.GetAllAssignments().FirstOrDefault(assignment => assignment.Id == appEntry.IconAssignmentId);
+        AppendCustomString(sb, IconKey, icon?.WindowsReg);
+    }
+
+    private static void AppendCustomString(StringBuilder sb, string key, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            sb.AppendLine($"{key}=\"{InfEscapeStringValue(EscapeInfPercent(value.Trim()))}\"");
     }
 
     private static string ToInfValue(InfSignature signature) => signature switch

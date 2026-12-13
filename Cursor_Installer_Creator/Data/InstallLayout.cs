@@ -78,8 +78,6 @@ public sealed class InstallLayout
         return null;
     }
 
-    public static bool IsAppKey(string path) => path.StartsWith(UninstallKey + @"\", StringComparison.OrdinalIgnoreCase);
-
     private static string ToFolderName(string? schemeName)
     {
         var name = string.IsNullOrWhiteSpace(schemeName) ? Constants.DefaultInstallerSchemeName : schemeName;
