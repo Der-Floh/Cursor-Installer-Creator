@@ -8,6 +8,7 @@ using Cursor_Installer_Creator.Extensions;
 using Cursor_Installer_Creator.Repository.CursorRepo;
 using Cursor_Installer_Creator.Repository.InfFileRepo;
 using Cursor_Installer_Creator.Service.StorageServ;
+using Cursor_Installer_Creator.Service.SystemCursorServ;
 
 using Microsoft.Extensions.Logging;
 
@@ -18,13 +19,15 @@ public sealed class InfService : IInfService
     private readonly IInfFileRepository _infFileRepository;
     private readonly IStorageService _storageService;
     private readonly ICursorRepository _cursorRepository;
+    private readonly ISystemCursorService _systemCursorService;
     private readonly ILogger<InfService> _logger;
 
-    public InfService(IInfFileRepository infFileRepository, IStorageService storageService, ICursorRepository cursorRepository, ILogger<InfService> logger)
+    public InfService(IInfFileRepository infFileRepository, IStorageService storageService, ICursorRepository cursorRepository, ISystemCursorService systemCursorService, ILogger<InfService> logger)
     {
         _infFileRepository = infFileRepository;
         _storageService = storageService;
         _cursorRepository = cursorRepository;
+        _systemCursorService = systemCursorService;
         _logger = logger;
     }
 
@@ -217,6 +220,7 @@ public sealed class InfService : IInfService
                     throw new InvalidOperationException($"Cursor installation failed (rundll32 exit code {process.ExitCode}).");
                 }
 
+                _systemCursorService.ReloadCursors();
                 _logger.LogInformation("Cursor package installed successfully: {SchemeName}", infFile.SchemeName);
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
