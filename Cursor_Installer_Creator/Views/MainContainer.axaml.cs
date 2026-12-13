@@ -1,41 +1,78 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 
+using Cursor_Installer_Creator.Data;
+using Cursor_Installer_Creator.Service.NavigationServ;
 using Cursor_Installer_Creator.Service.NotificationServ;
+using Cursor_Installer_Creator.Service.SettingsServ;
 using Cursor_Installer_Creator.Service.TopLevelServ;
+
+using FluentAvalonia.UI.Controls;
 
 namespace Cursor_Installer_Creator.Views;
 
 public sealed partial class CursorInstallerMainContainer : UserControl
 {
-    private readonly CursorInstallerMainView _normalView;
-    private readonly CursorInstallerMainMobileView _mobileView;
-    private readonly INotificationService _notificationService;
-    private readonly ITopLevelProvider _topLevelProvider;
+    private const double CompactWidthThreshold = 640;
+    private const string CompactClass = "compact";
+    private const string WebClass = "web";
 
-    public CursorInstallerMainContainer(CursorInstallerMainView normalView, CursorInstallerMainMobileView mobileView, INotificationService notificationService, ITopLevelProvider topLevelProvider)
+    private readonly Dictionary<AppPage, Control> _pages;
+    private readonly INavigationService _navigationService;
+    private readonly ISettingsService _settingsService;
+    private readonly ITopLevelProvider _topLevelProvider;
+    private bool _isSyncingSelection;
+    private double _uiScale = 1;
+
+    public CursorInstallerMainContainer(CursorsPage cursorsPage, MetadataPage metadataPage, SettingsPage settingsPage, INotificationService notificationService, INavigationService navigationService, ISettingsService settingsService, ITopLevelProvider topLevelProvider)
     {
         InitializeComponent();
 
-        _normalView = normalView;
-        _mobileView = mobileView;
-        _notificationService = notificationService;
+        _pages = new Dictionary<AppPage, Control>
+        {
+            [AppPage.Cursors] = cursorsPage,
+            [AppPage.Metadata] = metadataPage,
+            [AppPage.Settings] = settingsPage,
+        };
+        _navigationService = navigationService;
+        _settingsService = settingsService;
         _topLevelProvider = topLevelProvider;
 
-        _mobileView.IsVisible = false;
-        _mobileView.IsEnabled = false;
+        foreach (var page in _pages.Values)
+            PageHost.Children.Add(page);
 
-        ResponsiveHost.Children.Insert(0, _normalView);
-        ResponsiveHost.Children.Insert(1, _mobileView);
+        Classes.Set(WebClass, OperatingSystem.IsBrowser());
+        NotificationHost.ItemsSource = notificationService.Notifications;
+        GetWindowsAppLink.NavigateUri = new Uri(Constants.GithubLatestReleaseUrl);
+
+        ApplyUiScale(_settingsService.Current.UiScale);
+        ShowPage(_navigationService.CurrentPage);
     }
 
-    private void UserControl_AttachedToVisualTree(object? sender, Avalonia.VisualTreeAttachmentEventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _navigationService.Navigated += OnNavigated;
+        _settingsService.Changed += OnSettingsChanged;
+        ApplyUiScale(_settingsService.Current.UiScale);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _navigationService.Navigated -= OnNavigated;
+        _settingsService.Changed -= OnSettingsChanged;
+    }
+
+    private void UserControl_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is not null)
             _topLevelProvider.SetTopLevel(topLevel);
-        _notificationService.Setup(MainWindowNotificationManager);
 
+        TitleBarHost.IsVisible = topLevel is not Window || OperatingSystem.IsWindows();
         UpdateLayoutMode(Bounds.Size);
     }
 
@@ -44,15 +81,62 @@ public sealed partial class CursorInstallerMainContainer : UserControl
 
     private void UpdateLayoutMode(Size size)
     {
-        if (size.Width <= 0 || size.Height <= 0)
+        if (size.Width <= 0)
             return;
 
-        var useMobileView = size.Height > size.Width;
+        var isCompact = size.Width / _uiScale < CompactWidthThreshold;
+        Classes.Set(CompactClass, isCompact);
+        NavView.IsPaneVisible = !isCompact;
+        BottomTabs.IsVisible = isCompact;
+        GetWindowsAppLink.IsVisible = OperatingSystem.IsBrowser() && !isCompact;
+    }
 
-        _normalView.IsVisible = !useMobileView;
-        _normalView.IsEnabled = !useMobileView;
+    private void OnSettingsChanged(object? sender, AppSettings settings) => ApplyUiScale(settings.UiScale);
 
-        _mobileView.IsVisible = useMobileView;
-        _mobileView.IsEnabled = useMobileView;
+    private void ApplyUiScale(double scale)
+    {
+        if (scale <= 0 || scale == _uiScale && ScaleHost.LayoutTransform is not null)
+            return;
+
+        _uiScale = scale;
+        ScaleHost.LayoutTransform = new ScaleTransform(scale, scale);
+        UpdateLayoutMode(Bounds.Size);
+    }
+
+    private void OnNavigated(object? sender, AppPage page) => ShowPage(page);
+
+    private void ShowPage(AppPage page)
+    {
+        foreach (var (pageKey, view) in _pages)
+            view.IsVisible = pageKey == page;
+
+        _isSyncingSelection = true;
+        try
+        {
+            NavView.SelectedItem = NavView.MenuItems.Concat(NavView.FooterMenuItems)
+                .OfType<FANavigationViewItem>()
+                .FirstOrDefault(item => ShowsPage(item, page));
+
+            foreach (var tab in TabStrip.Children.OfType<RadioButton>())
+                tab.IsChecked = ShowsPage(tab, page);
+        }
+        finally
+        {
+            _isSyncingSelection = false;
+        }
+    }
+
+    private static bool ShowsPage(Control control, AppPage page) => control.Tag is AppPage target && target == page;
+
+    private void NavView_SelectionChanged(object? sender, FANavigationViewSelectionChangedEventArgs e)
+    {
+        if (!_isSyncingSelection && e.SelectedItem is FANavigationViewItem { Tag: AppPage page })
+            _navigationService.Navigate(page);
+    }
+
+    private void Tab_IsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!_isSyncingSelection && sender is RadioButton { IsChecked: true, Tag: AppPage page })
+            _navigationService.Navigate(page);
     }
 }

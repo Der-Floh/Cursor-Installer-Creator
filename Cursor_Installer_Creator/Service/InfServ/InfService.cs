@@ -222,6 +222,7 @@ public sealed class InfService : IInfService
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 _logger.LogWarning("Cursor package installation cancelled by user");
+                throw new OperationCanceledException("Cursor installation was canceled at the administrator prompt.", ex);
             }
             catch (System.ComponentModel.Win32Exception ex)
             {

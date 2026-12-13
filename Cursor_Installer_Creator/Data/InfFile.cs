@@ -13,13 +13,10 @@ public sealed partial class InfFile : ObservableObject
     public partial string? Provider { get; set; }
 
     [ObservableProperty]
-    public partial string? Signature { get; set; }
+    public partial InfSignature Signature { get; set; }
 
     [ObservableProperty]
     public partial Version? DriverVer { get; set; }
-
-    [ObservableProperty]
-    public partial DateOnly? DriverVerDate { get; set; }
 
     [ObservableProperty]
     public partial string? CursorDirectory { get; set; }
@@ -31,6 +28,25 @@ public sealed partial class InfFile : ObservableObject
     /// either because the name is unknown or because the slot was already taken.
     /// </summary>
     public List<string> SkippedEntries { get; } = [];
+
+    public InfFile CloneMetadata() => new()
+    {
+        SchemeName = SchemeName,
+        Provider = Provider,
+        Signature = Signature,
+        DriverVer = DriverVer,
+        CursorDirectory = CursorDirectory,
+    };
+
+    public InfFile WithProvider(string provider)
+    {
+        var copy = CloneMetadata();
+        copy.Provider = provider;
+        foreach (var entry in Cursors)
+            copy.Cursors.Add(entry);
+
+        return copy;
+    }
 
     public override string ToString()
         => $"{SchemeName ?? "Unknown Scheme"} by {Provider ?? "Unknown Provider"}";
@@ -46,6 +62,9 @@ public sealed partial class InfCursorEntry : ObservableObject
 
     [ObservableProperty]
     public partial string? SourcePath { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsCustom { get; set; }
 
     public override string ToString()
         => $"{Assignment?.ToString() ?? "Unknown"} ({Cursor?.Type})";

@@ -231,12 +231,7 @@ public sealed class InfFileRepository : IInfFileRepository
 
     private async Task<InfFile> CreateCleanedInfFileAsync(InfFile infFile)
     {
-        var cleaned = new InfFile
-        {
-            SchemeName = infFile.SchemeName,
-            Provider = infFile.Provider,
-            CursorDirectory = infFile.CursorDirectory,
-        };
+        var cleaned = infFile.CloneMetadata();
 
         var candidates = infFile.Cursors.Where(x => x is not null && x.Cursor is not null).ToList();
 

@@ -1,81 +1,61 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Reflection;
-using System.Runtime.Versioning;
-
-using Avalonia.Controls.Notifications;
-using Avalonia.Platform.Storage;
+﻿using Avalonia.Platform.Storage;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using Cursor_Installer_Creator.Data;
 using Cursor_Installer_Creator.Repository.InfFileRepo;
-using Cursor_Installer_Creator.Service.GithubServ;
 using Cursor_Installer_Creator.Service.InfServ;
 using Cursor_Installer_Creator.Service.NotificationServ;
+using Cursor_Installer_Creator.Service.SettingsServ;
 using Cursor_Installer_Creator.Service.StorageServ;
+using Cursor_Installer_Creator.Service.UpdateServ;
 
 namespace Cursor_Installer_Creator.ViewModels;
 
 public sealed partial class CursorInstallerMainViewModel : ViewModelBase
 {
-    public string DragDropLabel { get; } = "Supports Drag and Drop";
-    public string CursorPreviewSizeLabel { get; } = "Cursor Preview Size";
-    public string PackageNameLabel { get; } = "Cursor Package Name";
-    public string PackageNameDefaultValue { get; } = Constants.DefaultInstallerSchemeName;
-    public string PackageProviderLabel { get; } = "Cursor Package Provider";
-    public string PackageProviderDefaultValue { get; } = Constants.DefaultInstallerProvider;
-    public string InstallButtonLabel => InstallingCursor ? "Cancel" : "Install Cursor";
-    public string PackageExportFolderLabel { get; } = "Target Folder";
-    public string PackageExportZipLabel { get; } = "Compressed Archive (.zip)";
-    public string PackageExportInstallerLabel { get; } = "Installer (.bat)";
-    public string PackageCreateLabel { get; } = "Create Package";
-    public string ViewOnGithubLabel { get; } = "View on GitHub";
-    public string UpdateAvailableLabel { get; } = "An update is Available";
+    private static readonly TimeSpan StartupUpdateCheckDelay = TimeSpan.FromSeconds(1);
+
+    public bool CanInstall { get; } = OperatingSystem.IsWindows();
+    public string PageDescription { get; } = OperatingSystem.IsWindows()
+        ? "Assign a .cur or .ani file to each pointer, then export the package or install it on this PC."
+        : "Assign a .cur or .ani file to each pointer, then export the package.";
+    public string InstallButtonLabel => InstallingCursor ? "Cancel" : "Install on this PC";
+    public string ExportButtonLabel => ExportingPackage ? "Exporting…" : "Export package";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstallButtonLabel))]
     public partial bool InstallingCursor { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExportButtonLabel))]
     public partial bool ExportingPackage { get; set; }
 
-    [ObservableProperty]
-    public partial ComboChoice<CursorPackageExportTypes>? CursorPackageType { get; set; }
-
-    public ObservableCollection<ComboChoice<CursorPackageExportTypes>> CursorPackageTypes { get; } =
-    [
-        new() { Display = "Target Folder", Value = CursorPackageExportTypes.Folder },
-        new() { Display = "Compressed Archive (.zip)", Value = CursorPackageExportTypes.Zip },
-        new() { Display = "Installer (.bat)", Value = CursorPackageExportTypes.Installer },
-    ];
-
     public CursorListViewModel CursorListViewModel { get; }
+    public MetadataViewModel Metadata { get; }
 
     private readonly IInfFileRepository _infFileRepository;
     private readonly IInfService _infService;
     private readonly IStorageService _storageService;
     private readonly INotificationService _notificationService;
-    private readonly IGithubService _githubService;
+    private readonly IUpdateService _updateService;
 
     private CancellationTokenSource? _installCts;
 
-    public CursorInstallerMainViewModel(IInfFileRepository infFileRepository, IInfService infService, IStorageService storageService, INotificationService notificationService, IGithubService githubService, CursorListViewModel cursorListViewModel) : base(notificationService)
+    public CursorInstallerMainViewModel(IInfFileRepository infFileRepository, IInfService infService, IStorageService storageService, INotificationService notificationService, ISettingsService settingsService, IUpdateService updateService, CursorListViewModel cursorListViewModel, MetadataViewModel metadata) : base(notificationService)
     {
         _infFileRepository = infFileRepository;
         _infService = infService;
         _storageService = storageService;
         _notificationService = notificationService;
-        _githubService = githubService;
+        _updateService = updateService;
         CursorListViewModel = cursorListViewModel;
+        Metadata = metadata;
 
-        CursorPackageType = CursorPackageTypes[0];
-
-        if (OperatingSystem.IsWindows())
-            _ = RunGuardedAsync(CheckForUpdate);
+        if (_updateService.IsSupported && settingsService.Current.CheckForUpdatesOnStartup)
+            _ = RunGuardedAsync(CheckForUpdateOnStartupAsync);
     }
-
-    partial void OnInstallingCursorChanged(bool value) => OnPropertyChanged(nameof(InstallButtonLabel));
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     public Task InstallCursor() => RunGuardedAsync(async () =>
@@ -87,16 +67,22 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
         }
 
         if (!OperatingSystem.IsWindows())
-            throw new InvalidOperationException("Only Windows supports directly installing cursors.");
+            throw new PlatformNotSupportedException("Only Windows supports directly installing cursors.");
+
+        var package = Metadata.CreateExportPackage();
 
         using var cts = new CancellationTokenSource();
         _installCts = cts;
         InstallingCursor = true;
         try
         {
-            await _infService.InstallCursorPackage(CursorListViewModel.CurrentInfFile, cts.Token);
+            await _infService.InstallCursorPackage(package, cts.Token);
+            _notificationService.ShowSuccess("Scheme installed", $"Windows now uses “{package.SchemeName}”.");
         }
-        catch (OperationCanceledException) { /* swallow */ }
+        catch (OperationCanceledException)
+        {
+            _notificationService.ShowInfo("Installation canceled", "Your pointers were not changed.");
+        }
         finally
         {
             _installCts = null;
@@ -105,20 +91,13 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
     });
 
     [RelayCommand]
-    public Task ExportPackage() => RunGuardedAsync(async () =>
+    public Task ExportPackage(CursorPackageExportTypes packageType) => RunGuardedAsync(async () =>
     {
+        var package = Metadata.CreateExportPackage();
+
         ExportingPackage = true;
         try
         {
-            if (CursorPackageType is null)
-                throw new InvalidOperationException("Export Type must be selected.");
-
-            if (string.IsNullOrWhiteSpace(CursorListViewModel.CurrentInfFile.SchemeName))
-                throw new InvalidOperationException("Package Name must be provided.");
-
-            if (string.IsNullOrWhiteSpace(CursorListViewModel.CurrentInfFile.Provider))
-                throw new InvalidOperationException("Package Provider must be provided.");
-
             var folders = await _storageService.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
                 Title = "Select Folder for Package Export",
@@ -126,24 +105,26 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
             });
 
             if (folders is null || folders.Count == 0)
-                return; // user cancelled
+                return;
 
             var folder = folders[0];
 
-            switch (CursorPackageType.Value)
+            switch (packageType)
             {
                 case CursorPackageExportTypes.Folder:
-                    await _infFileRepository.WriteInfPackageAsync(CursorListViewModel.CurrentInfFile, folder);
+                    await _infFileRepository.WriteInfPackageAsync(package, folder);
                     break;
                 case CursorPackageExportTypes.Zip:
-                    await _infFileRepository.WriteInfPackageAsync(CursorListViewModel.CurrentInfFile, folder, archive: true);
+                    await _infFileRepository.WriteInfPackageAsync(package, folder, archive: true);
                     break;
                 case CursorPackageExportTypes.Installer:
-                    await _infFileRepository.WriteInfPackageInstallerAsync(CursorListViewModel.CurrentInfFile, folder);
+                    await _infFileRepository.WriteInfPackageInstallerAsync(package, folder);
                     break;
+                default:
+                    throw new NotSupportedException($"Unsupported package type: {packageType}");
             }
 
-            _notificationService.ShowSuccess("Package exported successfully.");
+            _notificationService.ShowSuccess("Package created", $"“{package.SchemeName}” was exported as {DescribePackageType(packageType)}.");
         }
         finally
         {
@@ -151,28 +132,17 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
         }
     }, browserFireAndForget: true);
 
-    [SupportedOSPlatform("windows")]
-    public async Task CheckForUpdate()
+    private static string DescribePackageType(CursorPackageExportTypes packageType) => packageType switch
     {
-        await Task.Delay(1000);
-        var currentVersion = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
-        var hasUpdate = await _githubService.HasUpdateAsync(Constants.GithubRepoOwner, Constants.GithubRepoName, currentVersion);
-        if (!hasUpdate)
-            return;
+        CursorPackageExportTypes.Folder => "a folder",
+        CursorPackageExportTypes.Zip => "a ZIP archive",
+        CursorPackageExportTypes.Installer => "an installer",
+        _ => throw new NotSupportedException($"Unsupported package type: {packageType}"),
+    };
 
-        _notificationService.ShowNotification(new Notification
-        {
-            Title = "ℹ️ Update available",
-            Message = "A new version of Cursor Installer Creator is available.",
-            Type = NotificationType.Information,
-            OnClick = () =>
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "https://github.com/Der-Floh/Cursor-Installer-Creator/releases/latest",
-                    UseShellExecute = true
-                });
-            }
-        });
+    private async Task CheckForUpdateOnStartupAsync()
+    {
+        await Task.Delay(StartupUpdateCheckDelay);
+        await _updateService.CheckForUpdateAsync();
     }
 }

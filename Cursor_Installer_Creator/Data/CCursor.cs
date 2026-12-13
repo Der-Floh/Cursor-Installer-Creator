@@ -7,7 +7,7 @@ namespace Cursor_Installer_Creator.Data;
 
 public sealed class CCursor : CursorBase
 {
-    public CCursor(byte[] cursorBytes, CursorType type, CursorAssignment? assignment = null) : base(cursorBytes, type, assignment) { }
+    public CCursor(byte[] cursorBytes, CursorType type, CursorAssignment? assignment = null, string? fileName = null) : base(cursorBytes, type, assignment, fileName) { }
 
     public override async Task<CursorAnimationFrame[]> GetCursorFramesAsync(int targetSize = 0, CancellationToken cancellationToken = default)
     {
@@ -31,6 +31,13 @@ public sealed class CCursor : CursorBase
         var hotspotY = imageRef.HotspotY;
 
         return [new CursorAnimationFrame(TimeSpan.Zero, bitmap, hotspotX, hotspotY)];
+    }
+
+    public override async Task<int> GetLargestImageSizeAsync(CancellationToken cancellationToken = default)
+    {
+        var icoReader = new IcoReader();
+        var icoData = await Task.Run(() => icoReader.Read(CursorBytes), cancellationToken);
+        return icoData?.ImageReferences.Select(image => Math.Max(image.Width, image.Height)).DefaultIfEmpty().Max() ?? 0;
     }
 
     private static int SelectBestImageIndex(IcoData icoData, int targetSize)

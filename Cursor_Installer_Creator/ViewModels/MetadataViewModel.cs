@@ -1,0 +1,152 @@
+using System.ComponentModel;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+
+using Cursor_Installer_Creator.Data;
+using Cursor_Installer_Creator.Service.NavigationServ;
+using Cursor_Installer_Creator.Service.NotificationServ;
+using Cursor_Installer_Creator.Service.SettingsServ;
+
+namespace Cursor_Installer_Creator.ViewModels;
+
+public sealed partial class MetadataViewModel : ViewModelBase
+{
+    public IReadOnlyList<ComboChoice<InfSignature>> Signatures { get; } =
+    [
+        new() { Display = Constants.ChicagoSignature, Value = InfSignature.Chicago },
+        new() { Display = Constants.WindowsNtSignature, Value = InfSignature.WindowsNt },
+    ];
+
+    public GeneratorInfo Generator { get; } = GeneratorInfo.Current;
+    public string SchemeNamePlaceholder { get; } = Constants.DefaultInstallerSchemeName;
+    public string DriverVersionPlaceholder { get; } = Constants.DefaultDriverVersion;
+
+    [ObservableProperty]
+    public partial string ProviderPlaceholder { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSchemeNameError { get; set; }
+
+    [ObservableProperty]
+    public partial ComboChoice<InfSignature>? Signature { get; set; }
+
+    [ObservableProperty]
+    public partial string? DriverVersion { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasDriverVersionError { get; set; }
+
+    public string? SchemeName
+    {
+        get => InfFile.SchemeName;
+        set
+        {
+            if (InfFile.SchemeName == value)
+                return;
+
+            InfFile.SchemeName = value;
+            HasSchemeNameError = false;
+            OnPropertyChanged();
+        }
+    }
+
+    public string? Provider
+    {
+        get => InfFile.Provider;
+        set
+        {
+            if (InfFile.Provider == value)
+                return;
+
+            InfFile.Provider = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private readonly CursorListViewModel _cursorListViewModel;
+    private readonly ISettingsService _settingsService;
+    private readonly INavigationService _navigationService;
+
+    private InfFile InfFile => _cursorListViewModel.CurrentInfFile;
+
+    public MetadataViewModel(CursorListViewModel cursorListViewModel, ISettingsService settingsService, INavigationService navigationService, INotificationService notificationService) : base(notificationService)
+    {
+        _cursorListViewModel = cursorListViewModel;
+        _settingsService = settingsService;
+        _navigationService = navigationService;
+
+        ProviderPlaceholder = GetProviderPlaceholder(settingsService.Current);
+        LoadFromInfFile();
+
+        cursorListViewModel.PropertyChanged += OnCursorListPropertyChanged;
+        settingsService.Changed += (_, settings) => ProviderPlaceholder = GetProviderPlaceholder(settings);
+    }
+
+    public InfFile CreateExportPackage()
+    {
+        HasSchemeNameError = string.IsNullOrWhiteSpace(SchemeName);
+
+        var provider = string.IsNullOrWhiteSpace(Provider) ? _settingsService.Current.Provider : Provider;
+        if (string.IsNullOrWhiteSpace(provider))
+        {
+            throw new ActionableException(
+                "Provider missing",
+                "Add a provider in Settings or on the Metadata page, then try again.",
+                new NotificationAction("Open Settings", () => _navigationService.Navigate(AppPage.Settings)));
+        }
+
+        if (HasSchemeNameError)
+            throw new InvalidOperationException("Give the scheme a name, then try again.");
+
+        if (HasDriverVersionError)
+        {
+            throw new ActionableException(
+                "Version invalid",
+                "Fix the version on the Metadata page, then try again.",
+                new NotificationAction("Open Metadata", () => _navigationService.Navigate(AppPage.Metadata)));
+        }
+
+        return InfFile.WithProvider(provider.Trim());
+    }
+
+    partial void OnSignatureChanged(ComboChoice<InfSignature>? value)
+    {
+        if (value is not null)
+            InfFile.Signature = value.Value;
+    }
+
+    partial void OnDriverVersionChanged(string? value)
+    {
+        HasDriverVersionError = !TryParseDriverVersion(value, out var version);
+        if (!HasDriverVersionError)
+            InfFile.DriverVer = version;
+    }
+
+    private void OnCursorListPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CursorListViewModel.CurrentInfFile))
+            LoadFromInfFile();
+    }
+
+    private void LoadFromInfFile()
+    {
+        HasSchemeNameError = false;
+        OnPropertyChanged(nameof(SchemeName));
+        OnPropertyChanged(nameof(Provider));
+        Signature = Signatures.First(choice => choice.Value == InfFile.Signature);
+        DriverVersion = InfFile.DriverVer?.ToString();
+    }
+
+    private static string GetProviderPlaceholder(AppSettings settings)
+        => string.IsNullOrWhiteSpace(settings.Provider) ? Constants.DefaultInstallerProvider : settings.Provider;
+
+    private static bool TryParseDriverVersion(string? text, out Version? version)
+    {
+        version = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+
+        return Version.TryParse(text.Trim(), out version)
+            && new[] { version.Major, version.Minor, version.Build, version.Revision }.All(part => part <= ushort.MaxValue);
+    }
+}

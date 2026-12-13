@@ -11,16 +11,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\icon.ico;Assets\file_error.svg;Assets\file_open.svg;Assets\reset.svg" />
+    <AvaloniaResource Include="Assets\icon.ico;Assets\icon-x64.png" />
     <AvaloniaResource Include="Assets\Cursors\*.cur;Assets\Cursors\*.ani" />
-    <AvaloniaResource Include="Assets\Fonts\**" />
     <AvaloniaResource Include="Resources\cursor-assignment.csv;Resources\inf-installer.ps1" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Ani.Reader" />
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
@@ -28,21 +26,14 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="CsvHelper" />
+    <PackageReference Include="FluentAvaloniaUI" />
     <PackageReference Include="Ico.Reader" />
-    <PackageReference Include="LoadingIndicators.Avalonia.New" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
-    <PackageReference Include="Svg.Controls.Skia.Avalonia" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="Views\MainDesktopView.axaml.cs">
-      <DependentUpon>MainDesktopView.axaml</DependentUpon>
-    </Compile>
-    <Compile Update="Views\MainMobileView.axaml.cs">
-      <DependentUpon>MainMobileView.axaml</DependentUpon>
-    </Compile>
     <Compile Update="Views\MainContainer.axaml.cs">
       <DependentUpon>MainContainer.axaml</DependentUpon>
     </Compile>

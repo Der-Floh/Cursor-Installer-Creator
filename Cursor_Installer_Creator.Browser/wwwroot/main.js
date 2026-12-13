@@ -8,6 +8,22 @@ const dotnetRuntime = await dotnet
     .withApplicationArgumentsFromQuery()
     .create();
 
+dotnetRuntime.setModuleImports('settings-storage', {
+    getItem: key => {
+        try {
+            return globalThis.localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    },
+    setItem: (key, value) => {
+        try {
+            globalThis.localStorage.setItem(key, value);
+        } catch {
+        }
+    },
+});
+
 const config = dotnetRuntime.getConfig();
 
 await dotnetRuntime.runMain(config.mainAssemblyName, [globalThis.location.href]);

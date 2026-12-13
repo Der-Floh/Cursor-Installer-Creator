@@ -43,20 +43,20 @@ public sealed class CursorRepository : ICursorRepository
         var bytes = ms.ToArray();
 
         var cursorType = _cursorService.GetCursorTypeFromFile(fileName);
-        var cursor = GetCursorFromBytes(bytes, cursorType, assignment);
+        var cursor = GetCursorFromBytes(bytes, cursorType, assignment, fileName);
         _logger.LogDebug("Loaded cursor: {FileName}, type={Type}, bytes={Bytes}", fileName, cursorType, bytes.Length);
 
         return cursor;
     }
 
-    public ICursor GetCursorFromBytes(byte[] data, CursorType type, CursorAssignment? assignment = null)
+    public ICursor GetCursorFromBytes(byte[] data, CursorType type, CursorAssignment? assignment = null, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
         return type switch
         {
-            CursorType.cur => new CCursor(data, type, assignment),
-            CursorType.ani => new ACursor(data, type, assignment),
+            CursorType.cur => new CCursor(data, type, assignment, fileName),
+            CursorType.ani => new ACursor(data, type, assignment, fileName),
             _ => throw new NotSupportedException($"Unsupported cursor type for file: {data}"),
         };
     }
@@ -91,7 +91,7 @@ public sealed class CursorRepository : ICursorRepository
         }
 
         var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
-        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
         _logger.LogDebug("Loaded default cursor: {Name}, type={Type}", assignment.Name, cursorType);
         return cursor;
     }
@@ -127,7 +127,7 @@ public sealed class CursorRepository : ICursorRepository
                     {
                         var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
                         var cursorBytes = await File.ReadAllBytesAsync(cursorPath);
-                        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+                        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
                         cursors.Add(cursor);
                     }
                 }
@@ -186,7 +186,7 @@ public sealed class CursorRepository : ICursorRepository
                 {
                     var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
                     var cursorBytes = await File.ReadAllBytesAsync(cursorPath);
-                    var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+                    var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
                     return cursor;
                 }
             }

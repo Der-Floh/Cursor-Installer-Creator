@@ -4,9 +4,9 @@ using Cursor_Installer_Creator.ViewModels;
 
 namespace Cursor_Installer_Creator.Views;
 
-public sealed partial class CursorInstallerMainMobileView : UserControl
+public sealed partial class CursorsPage : UserControl
 {
-    public CursorInstallerMainMobileView(CursorInstallerMainViewModel viewModel)
+    public CursorsPage(CursorInstallerMainViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;

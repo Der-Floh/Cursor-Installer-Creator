@@ -1,8 +1,8 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
              x:Class="Cursor_Installer_Creator.App"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.Resources>
         <ResourceDictionary>
@@ -14,13 +14,7 @@
     </Application.Resources>
 
     <Application.Styles>
-        <FluentTheme>
-            <FluentTheme.Palettes>
-                <ColorPaletteResources x:Key="Light" RegionColor="{StaticResource Palette.RegionColor.Light}" Accent="{StaticResource Palette.AccentColor.Light}"/>
-                <ColorPaletteResources x:Key="Dark" RegionColor="{StaticResource Palette.RegionColor.Dark}" Accent="{StaticResource Palette.AccentColor.Dark}"/>
-            </FluentTheme.Palettes>
-        </FluentTheme>
+        <sty:FluentAvaloniaTheme PreferUserAccentColor="True"/>
         <StyleInclude Source="/Accents/Styles.axaml"/>
-        <StyleInclude Source="avares://LoadingIndicators.Avalonia/LoadingIndicators.axaml" />
-	</Application.Styles>
+    </Application.Styles>
 </Application>
