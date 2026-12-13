@@ -8,6 +8,7 @@ using Cursor_Installer_Creator.Data;
 using Cursor_Installer_Creator.Extensions;
 using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
 using Cursor_Installer_Creator.Repository.CursorRepo;
+using Cursor_Installer_Creator.Repository.UninstallerRepo;
 using Cursor_Installer_Creator.Service.InfServ;
 
 using Microsoft.Extensions.Logging;
@@ -21,13 +22,15 @@ public sealed class InfFileRepository : IInfFileRepository
     private readonly IInfParserService _infParserService;
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly ICursorRepository _cursorRepository;
+    private readonly IUninstallerRepository _uninstallerRepository;
     private readonly ILogger<InfFileRepository> _logger;
 
-    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, ILogger<InfFileRepository> logger)
+    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, IUninstallerRepository uninstallerRepository, ILogger<InfFileRepository> logger)
     {
         _infParserService = infParserService;
         _cursorAssignmentRepository = cursorAssignmentRepository;
         _cursorRepository = cursorRepository;
+        _uninstallerRepository = uninstallerRepository;
         _logger = logger;
     }
 
@@ -222,22 +225,22 @@ public sealed class InfFileRepository : IInfFileRepository
         }
 
         if (infFile.AppEntry.IsEnabled)
-            yield return new PackageFile(Constants.UninstallScriptFileName, _utf8NoBom.GetBytes(_infParserService.CreateUninstallScript(infFile)));
+            yield return new PackageFile(Constants.CompressedUninstallerFileName, _uninstallerRepository.GetCompressedUninstaller());
     }
 
     private static string EscapePowerShellLiteral(string value) => value.Replace("'", "''");
 
-    private static string EncodeGzipBase64(byte[] data)
+    private static string EncodeGzipBase64(ReadOnlyMemory<byte> data)
     {
         using var output = new MemoryStream();
         using (var gz = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
         {
-            gz.Write(data);
+            gz.Write(data.Span);
         }
         return Convert.ToBase64String(output.ToArray());
     }
 
-    private sealed record PackageFile(string Name, byte[] Content);
+    private sealed record PackageFile(string Name, ReadOnlyMemory<byte> Content);
 
     private async Task<InfFile> CreateCleanedInfFileAsync(InfFile infFile)
     {

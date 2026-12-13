@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>uninstall</AssemblyName>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AssemblyTitle>Cursor scheme uninstaller</AssemblyTitle>
+    <Description>Removes a cursor scheme installed from a Cursor Installer Creator package and switches back to the Windows pointers when the scheme is in use.</Description>
+  </PropertyGroup>
+</Project>

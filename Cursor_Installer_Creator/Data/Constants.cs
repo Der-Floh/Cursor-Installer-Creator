@@ -17,7 +17,8 @@ public static class Constants
     public const string DefaultInstallerSchemeName = "My Custom Cursor";
     public const string DefaultInstallerProvider = "Your Name";
     public const string DefaultInstallerFileName = "install.inf";
-    public const string UninstallScriptFileName = "uninstall.cmd";
+    public const string UninstallerFileName = "uninstall.exe";
+    public const string CompressedUninstallerFileName = "uninstall.ex_";
     public const string InstallDateFormat = "yyyyMMdd";
     public const string InfFileExtension = ".inf";
 

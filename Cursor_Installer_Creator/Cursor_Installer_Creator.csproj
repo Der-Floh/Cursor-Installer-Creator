@@ -38,4 +38,18 @@
       <DependentUpon>MainContainer.axaml</DependentUpon>
     </Compile>
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cursor_Installer_Creator.Uninstaller\Cursor_Installer_Creator.Uninstaller.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PublishAot"
+                      OutputItemType="UninstallerExecutable" />
+  </ItemGroup>
+
+  <Target Name="EmbedUninstaller" AfterTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <AvaloniaResource Include="@(UninstallerExecutable)" Link="Resources\uninstall.exe" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -10,6 +10,8 @@ namespace Cursor_Installer_Creator.Service.InfServ;
 
 public sealed class InfParserService : IInfParserService
 {
+    private const string CopyIgnoringVersionFlag = "0x00000004";
+
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly ILogger<InfParserService> _logger;
 
@@ -599,7 +601,7 @@ public sealed class InfParserService : IInfParserService
 
         var computed = entries.ToDictionary(e => e, e => (FileName: GetFileName(e), RegName: GetRegName(e)));
         var cursorFiles = entries.Select(e => computed[e].FileName).OfType<string>().Distinct().ToArray();
-        string[] setupFiles = withAppEntry ? [Constants.DefaultInstallerFileName, Constants.UninstallScriptFileName] : [];
+        string[] setupFiles = withAppEntry ? [Constants.DefaultInstallerFileName, Constants.UninstallerFileName] : [];
 
         var sb = new StringBuilder();
 
@@ -653,7 +655,7 @@ public sealed class InfParserService : IInfParserService
 
         AppendFileList(sb, "Scheme.Cur", cursorFiles);
         if (withAppEntry)
-            AppendFileList(sb, "Scheme.Setup", setupFiles);
+            AppendFileList(sb, "Scheme.Setup", [Constants.DefaultInstallerFileName, $"{Constants.UninstallerFileName},,,{CopyIgnoringVersionFlag}"]);
 
         // [Scheme.Reg]
         sb.AppendLine("[Scheme.Reg]");
@@ -704,26 +706,6 @@ public sealed class InfParserService : IInfParserService
         return sb.ToString();
     }
 
-    public string CreateUninstallScript(InfFile infFile)
-    {
-        ArgumentNullException.ThrowIfNull(infFile);
-
-        var lines = new List<string> { "@echo off" };
-        if (InstallLayout.For(infFile).RequiresAdmin)
-        {
-            lines.Add("fltmc >nul 2>&1 || (");
-            lines.Add("    powershell.exe -NoProfile -WindowStyle Hidden -Command \"Start-Process -FilePath '%~f0' -Verb RunAs -WindowStyle Hidden\"");
-            lines.Add("    exit /b");
-            lines.Add(")");
-        }
-
-        lines.Add("cd /d \"%SystemRoot%\"");
-        lines.Add($"\"%SystemRoot%\\System32\\rundll32.exe\" setupapi.dll,InstallHinfSection DefaultUninstall 132 %~dp0{Constants.DefaultInstallerFileName}");
-        lines.Add($"del /f /q \"%~dp0{Constants.DefaultInstallerFileName}\"");
-        lines.Add("(goto) 2>nul & del /f /q \"%~f0\" & rd \"%~dp0.\" & rd \"%~dp0..\" 2>nul");
-        return string.Join("\r\n", lines) + "\r\n";
-    }
-
     private static void AppendFileList(StringBuilder sb, string section, IEnumerable<string> files)
     {
         sb.AppendLine($"[{section}]");
@@ -742,7 +724,7 @@ public sealed class InfParserService : IInfParserService
         AppendRegistryString(sb, key, "Publisher", "%PROVIDER%");
         AppendRegistryString(sb, key, "InstallDate", installDate.ToString(Constants.InstallDateFormat, CultureInfo.InvariantCulture));
         AppendRegistryString(sb, key, "InstallLocation", installDirectory);
-        AppendRegistryString(sb, key, "UninstallString", $"%11%\\cmd.exe /c \"{installDirectory}\\{Constants.UninstallScriptFileName}\"");
+        AppendRegistryString(sb, key, "UninstallString", $"\"{installDirectory}\\{Constants.UninstallerFileName}\"");
         if (iconFile is not null)
             AppendRegistryString(sb, key, "DisplayIcon", $"{installDirectory}\\{iconFile}");
         if (!string.IsNullOrWhiteSpace(appEntry.InfoUrl))

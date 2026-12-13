@@ -10,5 +10,4 @@ public interface IInfParserService
     Task<InfFile> ParseAsync(Stream stream, Encoding? encoding = null, CancellationToken cancellationToken = default);
     Task<InfFile> ParseAsync(string content, CancellationToken cancellationToken = default);
     string Serialize(InfFile infFile);
-    string CreateUninstallScript(InfFile infFile);
 }

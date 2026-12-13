@@ -8,6 +8,7 @@ using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
 using Cursor_Installer_Creator.Repository.CursorRepo;
 using Cursor_Installer_Creator.Repository.InfFileRepo;
 using Cursor_Installer_Creator.Repository.SettingsRepo;
+using Cursor_Installer_Creator.Repository.UninstallerRepo;
 using Cursor_Installer_Creator.Service.CursorServ;
 using Cursor_Installer_Creator.Service.GithubServ;
 using Cursor_Installer_Creator.Service.InfServ;
@@ -129,6 +130,7 @@ public sealed partial class App : Application
         services.AddSingleton<ICursorRepository, CursorRepository>();
         services.AddSingleton<IInfFileRepository, InfFileRepository>();
         services.AddSingleton<ISettingsRepository, FileSettingsRepository>();
+        services.AddSingleton<IUninstallerRepository, UninstallerRepository>();
 
         // services
         services.AddSingleton<ICursorService, CursorService>();
