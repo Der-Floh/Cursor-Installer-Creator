@@ -13,17 +13,19 @@ internal sealed class ProgressDialog
     private readonly string _title;
     private readonly string _instruction;
     private readonly string _content;
+    private readonly IntPtr _icon;
     private readonly Action _work;
     private readonly ComCtl32.TaskDialogCallback _callback;
     private readonly Stopwatch _visibleTime = new();
     private Exception? _failure;
     private volatile bool _finished;
 
-    public ProgressDialog(string title, string instruction, string content, Action work)
+    public ProgressDialog(string title, string instruction, string content, IntPtr icon, Action work)
     {
         _title = title ?? throw new ArgumentNullException(nameof(title));
         _instruction = instruction ?? throw new ArgumentNullException(nameof(instruction));
         _content = content ?? throw new ArgumentNullException(nameof(content));
+        _icon = icon;
         _work = work ?? throw new ArgumentNullException(nameof(work));
         _callback = OnNotification;
     }
@@ -40,8 +42,9 @@ internal sealed class ProgressDialog
             Content = _content,
             Callback = _callback,
         };
+        SchemeIcon.ApplyTo(ref config, _icon);
 
-        Marshal.ThrowExceptionForHR(ComCtl32.TaskDialogIndirect(ref config, out _, IntPtr.Zero, IntPtr.Zero));
+        Marshal.ThrowExceptionForHR(ComCtl32.TaskDialogIndirect(ref config, out _, out _, IntPtr.Zero));
         return _failure;
     }
 
@@ -50,6 +53,7 @@ internal sealed class ProgressDialog
         switch (notification)
         {
             case ComCtl32.TdnCreated:
+                SchemeIcon.ShowOnWindow(window, _icon);
                 StartWork(window);
                 break;
             case ComCtl32.TdnTimer when _finished && _visibleTime.ElapsedMilliseconds >= MinimumVisibleMilliseconds:

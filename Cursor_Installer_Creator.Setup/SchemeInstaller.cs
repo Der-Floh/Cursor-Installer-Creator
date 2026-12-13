@@ -12,7 +12,8 @@ internal sealed class SchemeInstaller(SchemeInf scheme)
         if (!IsRegistered())
             throw new InvalidOperationException($"Windows Setup didn't install {_scheme.Name}.");
 
-        ActivePointers.Reload();
+        if (_scheme.SwitchToScheme)
+            ActivePointers.Reload();
     }
 
     private bool IsRegistered()

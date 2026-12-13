@@ -1,58 +1,32 @@
-﻿using System.Diagnostics;
-
-namespace Cursor_Installer_Creator.Setup;
+﻿namespace Cursor_Installer_Creator.Setup;
 
 internal static class UninstallFlow
 {
-    private const int LauncherExitTimeoutMilliseconds = 10000;
-
-    public static int StartFromTemp(string programPath)
-    {
-        var installFolder = Path.GetDirectoryName(programPath);
-        var scheme = SchemeInf.Load(installFolder);
-        using var launcher = Process.GetCurrentProcess();
-        var arguments = new RunArguments(installFolder, launcher.Id);
-        var elevate = scheme.AllUsers && !Elevation.IsElevated;
-        return TempCopy.Start(programPath, arguments, elevate) ? ExitCode.Succeeded : ExitCode.Cancelled;
-    }
-
-    public static int Run(RunArguments arguments, string programPath)
+    public static int Run(SetupArguments arguments, string programPath)
     {
         if (arguments is null)
             throw new ArgumentNullException(nameof(arguments));
+        if (programPath is null)
+            throw new ArgumentNullException(nameof(programPath));
 
-        var scheme = SchemeInf.Load(arguments.InstallDirectory);
-        var uninstaller = new SchemeUninstaller(scheme, Path.GetFileName(programPath));
-        var dialog = new ProgressDialog(DialogText.UninstallTitle(scheme.Name), DialogText.Uninstalling(scheme.Name), DialogText.UninstallProgressDetails, () =>
+        Directory.SetCurrentDirectory(Path.GetTempPath());
+        var scheme = SchemeInf.Load(Path.GetDirectoryName(programPath));
+        if (scheme.AllUsers && !Elevation.IsElevated && !arguments.Elevated)
+            return ProcessLauncher.RunElevated(programPath, arguments.ToElevatedCommandLine(allUsers: null));
+
+        var uninstaller = new SchemeUninstaller(scheme, programPath);
+        if (arguments.Quiet)
         {
-            WaitForExit(arguments.LauncherProcessId);
             uninstaller.Uninstall();
-        });
+            return ExitCode.Succeeded;
+        }
 
-        var failure = dialog.Show();
-        TempCopy.ScheduleRemoval(programPath);
+        var icon = SchemeIcon.Load(scheme.IconPath);
+        var failure = new ProgressDialog(DialogText.UninstallTitle(scheme.Name), DialogText.Uninstalling(scheme.Name), DialogText.UninstallProgressDetails, icon, uninstaller.Uninstall).Show();
         if (failure is null)
             return ExitCode.Succeeded;
 
         MessageDialog.ShowError(DialogText.UninstallTitle(scheme.Name), DialogText.UninstallFailed(scheme.Name), failure.Message);
         return ExitCode.Failed;
-    }
-
-    private static void WaitForExit(int processId)
-    {
-        using var process = FindProcess(processId);
-        process?.WaitForExit(LauncherExitTimeoutMilliseconds);
-    }
-
-    private static Process? FindProcess(int processId)
-    {
-        try
-        {
-            return Process.GetProcessById(processId);
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
     }
 }

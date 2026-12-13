@@ -2,12 +2,12 @@
 
 namespace Cursor_Installer_Creator.Setup;
 
-internal sealed class SchemeUninstaller(SchemeInf scheme, string programFileName)
+internal sealed class SchemeUninstaller(SchemeInf scheme, string programPath)
 {
     private const string InstallLocationValue = "InstallLocation";
 
     private readonly SchemeInf _scheme = scheme ?? throw new ArgumentNullException(nameof(scheme));
-    private readonly string _programFileName = programFileName ?? throw new ArgumentNullException(nameof(programFileName));
+    private readonly string _programPath = programPath ?? throw new ArgumentNullException(nameof(programPath));
 
     public void Uninstall()
     {
@@ -36,7 +36,7 @@ internal sealed class SchemeUninstaller(SchemeInf scheme, string programFileName
     private void RemoveInstallFolder()
     {
         File.Delete(_scheme.InfPath);
-        File.Delete(Path.Combine(_scheme.Folder, _programFileName));
+        RunningProgram.MoveToTemp(_programPath);
         DeleteIfEmpty(_scheme.Folder);
         DeleteIfEmpty(Path.GetDirectoryName(_scheme.Folder));
     }
@@ -46,7 +46,16 @@ internal sealed class SchemeUninstaller(SchemeInf scheme, string programFileName
 
     private static void DeleteIfEmpty(string? directory)
     {
-        if (directory is not null && Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
+        if (directory is null || !Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any())
+            return;
+
+        try
+        {
             Directory.Delete(directory);
+        }
+        catch (IOException)
+        {
+            RestartCleanup.Schedule(directory);
+        }
     }
 }
