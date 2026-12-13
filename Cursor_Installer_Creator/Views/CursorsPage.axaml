@@ -67,9 +67,9 @@
                 <Button Classes="accent exportButton" IsEnabled="{Binding !ExportingPackage}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FAProgressRing Classes="buttonRing" IsIndeterminate="True" IsVisible="{Binding ExportingPackage}"/>
-                        <ui:FAPathIcon Classes="buttonIcon" Data="{StaticResource ExportIcon}" IsVisible="{Binding !ExportingPackage}"/>
+                        <ui:FASymbolIcon Symbol="Share" FontSize="16" IsVisible="{Binding !ExportingPackage}"/>
                         <TextBlock Text="{Binding ExportButtonLabel}"/>
-                        <ui:FAPathIcon Classes="dropDownIcon" Data="{StaticResource ChevronDownIcon}"/>
+                        <ui:FASymbolIcon Symbol="ChevronDown" FontSize="12"/>
                     </StackPanel>
                     <Button.Flyout>
                         <ui:FAMenuFlyout Placement="TopEdgeAlignedRight">
