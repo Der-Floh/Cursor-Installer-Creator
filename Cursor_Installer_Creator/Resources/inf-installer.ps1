@@ -12,6 +12,9 @@ exit /b %ERRORLEVEL%
 
 $requiresAdmin = '{{REQUIRES_ADMIN}}' -eq 'true'
 $schemesKey = '{{SCHEMES_KEY}}'
+# Windows PowerShell reads this script as ANSI, so names are stored as base64-encoded UTF-8
+$schemeName = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{{SCHEME_NAME_BASE64}}'))
+$provider = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{{PROVIDER_BASE64}}'))
 
 # Installing for all users needs admin rights
 if ($requiresAdmin -and -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -21,21 +24,16 @@ if ($requiresAdmin -and -not ([Security.Principal.WindowsPrincipal][Security.Pri
 
 $ErrorActionPreference = 'Stop'
 
-# Package files: filename mapped to gzip-compressed base64 content
+# Package files, install.inf included: filename mapped to gzip-compressed base64 content
 $files = @{
     {{FILES_DICT}}
 }
 
-# INF file content
-$infContent = @'
-{{INF_CONTENT}}
-'@
-
 # Console header
 Write-Host ''
 Write-Host '==========================================' -ForegroundColor Cyan
-Write-Host '  Cursor Installer: {{SCHEME_NAME_ESCAPED}}' -ForegroundColor Cyan
-Write-Host '  Provider: {{PROVIDER_ESCAPED}}' -ForegroundColor Cyan
+Write-Host "  Cursor Installer: $schemeName" -ForegroundColor Cyan
+Write-Host "  Provider: $provider" -ForegroundColor Cyan
 Write-Host '==========================================' -ForegroundColor Cyan
 Write-Host ''
 
@@ -48,7 +46,7 @@ Write-Host ''
 
 try {
     # Step 1: decode package files
-    Write-Host '[1/3] Extracting package files...' -ForegroundColor Yellow
+    Write-Host '[1/2] Extracting package files...' -ForegroundColor Yellow
     $fileIndex = 0
     foreach ($entry in $files.GetEnumerator()) {
         $fileIndex++
@@ -62,17 +60,10 @@ try {
     }
     Write-Host ''
 
-    # Step 2: write INF file
-    Write-Host '[2/3] Writing install file...' -ForegroundColor Yellow
-    $infPath = Join-Path $tempDir 'install.inf'
-    [System.IO.File]::WriteAllText($infPath, $infContent, [System.Text.Encoding]::UTF8)
-    Write-Host "      $infPath" -ForegroundColor Gray
-    Write-Host ''
-
-    # Step 3: run installer
+    # Step 2: run installer
     # Note: setupapi shows its own error dialog on failure and always exits 0,
     # so we verify by checking the registry after the call.
-    Write-Host '[3/3] Installing cursor scheme...' -ForegroundColor Yellow
+    Write-Host '[2/2] Installing cursor scheme...' -ForegroundColor Yellow
     $rundll = Join-Path $env:SystemRoot 'System32\rundll32.exe'
     $rundllArgs = 'setupapi,InstallHinfSection DefaultInstall 132 .\install.inf'
     Write-Host "      cd $tempDir" -ForegroundColor Gray
@@ -89,7 +80,7 @@ try {
 
     # Verify installation by checking registry
     $schemeKey = Get-Item $schemesKey -ErrorAction SilentlyContinue
-    $schemeRegistered = ($null -ne $schemeKey) -and ($null -ne $schemeKey.GetValue('{{SCHEME_NAME_ESCAPED}}'))
+    $schemeRegistered = ($null -ne $schemeKey) -and ($null -ne $schemeKey.GetValue($schemeName))
     if (-not $schemeRegistered) {
         $keepTempDir = $true
         Write-Host 'WARNING: The cursor scheme was not found in the registry after install.' -ForegroundColor Red
@@ -97,7 +88,7 @@ try {
         Write-Host "         Temp files kept for inspection: $tempDir" -ForegroundColor Red
     }
     else {
-        Write-Host '''{{SCHEME_NAME_ESCAPED}}'' installed successfully!' -ForegroundColor Green
+        Write-Host "'$schemeName' installed successfully!" -ForegroundColor Green
     }
 }
 catch {

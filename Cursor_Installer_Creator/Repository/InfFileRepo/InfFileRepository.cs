@@ -18,6 +18,8 @@ namespace Cursor_Installer_Creator.Repository.InfFileRepo;
 public sealed class InfFileRepository : IInfFileRepository
 {
     private static readonly UTF8Encoding _utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    // Windows Setup reads an .inf without a byte order mark as ANSI and refuses one that starts with a UTF-8 byte order mark.
+    private static readonly UnicodeEncoding _infEncoding = new(bigEndian: false, byteOrderMark: true);
 
     private readonly IInfParserService _infParserService;
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
@@ -81,17 +83,6 @@ public sealed class InfFileRepository : IInfFileRepository
         _logger.LogDebug("Added {Count} missing cursor entries", assignments.Count);
     }
 
-    public async Task WriteInfFileAsync(InfFile infFile, IStorageFile destination)
-    {
-        ArgumentNullException.ThrowIfNull(infFile);
-        ArgumentNullException.ThrowIfNull(destination);
-
-        var content = _infParserService.Serialize(infFile);
-        await using var stream = await destination.OpenWriteAsync();
-        await using var writer = new StreamWriter(stream, _utf8NoBom);
-        await writer.WriteAsync(content);
-    }
-
     public async Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, bool archive = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(infFile);
@@ -117,10 +108,6 @@ public sealed class InfFileRepository : IInfFileRepository
             await using var stream = await storageFile.OpenWriteAsync();
             await stream.WriteAsync(file.Content, cancellationToken);
         }
-
-        var infStorageFile = await destination.CreateFileAsync(Constants.DefaultInstallerFileName)
-            ?? throw new InvalidOperationException($"Could not create INF file '{Constants.DefaultInstallerFileName}'.");
-        await WriteInfFileAsync(cleanedInfFile, infStorageFile);
     }
 
     public async Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
@@ -156,16 +143,6 @@ public sealed class InfFileRepository : IInfFileRepository
             await using var entryStream = entry.Open();
             await entryStream.WriteAsync(file.Content, cancellationToken);
         }
-
-        await WriteInfEntryAsync(archive, infFile);
-    }
-
-    private async Task WriteInfEntryAsync(ZipArchive archive, InfFile infFile)
-    {
-        var infEntry = archive.CreateEntry(Constants.DefaultInstallerFileName, CompressionLevel.Optimal);
-        await using var infEntryStream = infEntry.Open();
-        await using var writer = new StreamWriter(infEntryStream, _utf8NoBom);
-        await writer.WriteAsync(_infParserService.Serialize(infFile));
     }
 
     public async Task WriteInfPackageInstallerAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
@@ -180,9 +157,7 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
-        var files = GetPackageFiles(cleanedInfFile).ToDictionary(file => file.Name, file => EncodeGzipBase64(file.Content));
-        var infContent = _infParserService.Serialize(cleanedInfFile);
-        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, files, infContent, cancellationToken);
+        var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, GetPackageFiles(cleanedInfFile), cancellationToken);
 
         var installerFileName = cleanedInfFile.SchemeName!.Replace(" ", "_");
         var installerFile = await destination.CreateFileAsync($"{installerFileName}-Setup.bat")
@@ -193,7 +168,7 @@ public sealed class InfFileRepository : IInfFileRepository
         await writer.WriteAsync(scriptContent);
     }
 
-    private static async Task<string> BuildInstallerScriptAsync(InfFile infFile, Dictionary<string, string> files, string infContent, CancellationToken cancellationToken)
+    private static async Task<string> BuildInstallerScriptAsync(InfFile infFile, IEnumerable<PackageFile> files, CancellationToken cancellationToken)
     {
         using var stream = AssetLoader.Open(new Uri($"avares://{nameof(Cursor_Installer_Creator)}/Resources/inf-installer.ps1"));
         using var reader = new StreamReader(stream, _utf8NoBom);
@@ -202,18 +177,17 @@ public sealed class InfFileRepository : IInfFileRepository
         var schemeName = infFile.SchemeName!;
         var provider = infFile.Provider!;
         var layout = InstallLayout.For(infFile);
-        var filesDict = string.Join(Environment.NewLine + "    ", files.Select(kv => $"'{kv.Key}' = '{kv.Value}'"));
+        var filesDict = string.Join(Environment.NewLine + "    ", files.Select(file => $"'{file.Name}' = '{EncodeGzipBase64(file.Content)}'"));
 
         return template
-            .Replace("{{SCHEME_NAME_ESCAPED}}", EscapePowerShellLiteral(schemeName))
-            .Replace("{{PROVIDER_ESCAPED}}", EscapePowerShellLiteral(provider))
+            .Replace("{{SCHEME_NAME_BASE64}}", EncodeUtf8Base64(schemeName))
+            .Replace("{{PROVIDER_BASE64}}", EncodeUtf8Base64(provider))
             .Replace("{{SCHEME_NAME}}", schemeName)
             .Replace("{{PROVIDER}}", provider)
             .Replace("{{REQUIRES_ADMIN}}", layout.RequiresAdmin ? "true" : "false")
             .Replace("{{SCHEMES_KEY}}", layout.PowerShellSchemesKey)
             // Some auto-formatters expand {{token}} to { { token } } inside PS1 files; the second Replace handles that.
-            .Replace("{{FILES_DICT}}", filesDict).Replace("{ { FILES_DICT } }", filesDict)
-            .Replace("{{INF_CONTENT}}", infContent.TrimEnd());
+            .Replace("{{FILES_DICT}}", filesDict).Replace("{ { FILES_DICT } }", filesDict);
     }
 
     private IEnumerable<PackageFile> GetPackageFiles(InfFile infFile)
@@ -226,9 +200,14 @@ public sealed class InfFileRepository : IInfFileRepository
 
         if (infFile.AppEntry.IsEnabled)
             yield return new PackageFile(Constants.CompressedUninstallerFileName, _uninstallerRepository.GetCompressedUninstaller());
+
+        yield return new PackageFile(Constants.DefaultInstallerFileName, SerializeInf(infFile));
     }
 
-    private static string EscapePowerShellLiteral(string value) => value.Replace("'", "''");
+    private byte[] SerializeInf(InfFile infFile)
+        => [.. _infEncoding.GetPreamble(), .. _infEncoding.GetBytes(_infParserService.Serialize(infFile))];
+
+    private static string EncodeUtf8Base64(string value) => Convert.ToBase64String(_utf8NoBom.GetBytes(value));
 
     private static string EncodeGzipBase64(ReadOnlyMemory<byte> data)
     {
