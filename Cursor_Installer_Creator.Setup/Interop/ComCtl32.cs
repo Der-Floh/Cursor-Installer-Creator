@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace Cursor_Installer_Creator.Uninstaller.Interop;
+namespace Cursor_Installer_Creator.Setup.Interop;
 
 internal static class ComCtl32
 {
@@ -15,6 +15,7 @@ internal static class ComCtl32
     public const uint TdmClickButton = WmUser + 102;
     public const uint TdmSetProgressBarMarquee = WmUser + 107;
     public const uint TdmEnableButton = WmUser + 111;
+    public const uint TdmSetButtonElevationRequiredState = WmUser + 115;
     public const int IdCancel = 2;
     public const int SOk = 0;
     public const int SFalse = 1;
@@ -28,7 +29,7 @@ internal static class ComCtl32
     public delegate int TaskDialogCallback(IntPtr window, uint notification, IntPtr wParam, IntPtr lParam, IntPtr referenceData);
 
     [DllImport("comctl32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    public static extern int TaskDialogIndirect(ref TaskDialogConfig config, IntPtr button, IntPtr radioButton, IntPtr verificationFlagChecked);
+    public static extern int TaskDialogIndirect(ref TaskDialogConfig config, out int button, IntPtr radioButton, IntPtr verificationFlagChecked);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
     public struct TaskDialogConfig
@@ -57,5 +58,12 @@ internal static class ComCtl32
         public TaskDialogCallback? Callback;
         public IntPtr CallbackData;
         public uint Width;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
+    public struct TaskDialogButton
+    {
+        public int Id;
+        public string Text;
     }
 }

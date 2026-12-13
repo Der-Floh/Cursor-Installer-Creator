@@ -19,6 +19,9 @@ public static class Constants
     public const string DefaultInstallerFileName = "install.inf";
     public const string UninstallerFileName = "uninstall.exe";
     public const string CompressedUninstallerFileName = "uninstall.ex_";
+    public const string SetupProgramFileName = "setup.exe";
+    public const string SetupFileSuffix = "-Setup";
+    public const string SetupPayloadMarker = "CISETUP1";
     public const string InstallDateFormat = "yyyyMMdd";
     public const string InfFileExtension = ".inf";
 

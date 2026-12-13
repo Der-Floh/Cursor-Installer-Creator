@@ -1,13 +1,11 @@
-﻿using Cursor_Installer_Creator.Uninstaller.Interop;
+﻿using Cursor_Installer_Creator.Setup.Interop;
 
 using Microsoft.Win32;
 
-namespace Cursor_Installer_Creator.Uninstaller;
+namespace Cursor_Installer_Creator.Setup;
 
 internal static class ActivePointers
 {
-    private const string CursorsKey = @"Control Panel\Cursors";
-    private const string SystemSchemesKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes";
     private const string SchemeSourceValue = "Scheme Source";
     private const int NoSchemeSource = 0;
     private const int SystemSchemeSource = 2;
@@ -20,26 +18,26 @@ internal static class ActivePointers
         "SizeWE", "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand", "Pin", "Person",
     ];
 
-    public static bool ComeFrom(InstalledScheme scheme)
+    public static bool ComeFrom(SchemeInf scheme)
     {
         if (scheme is null)
             throw new ArgumentNullException(nameof(scheme));
 
-        using var key = Registry.CurrentUser.OpenSubKey(CursorsKey);
+        using var key = Registry.CurrentUser.OpenSubKey(RegistryPaths.Cursors);
         if (key is null)
             return false;
 
         if (string.Equals(key.GetValue(null) as string, scheme.Name, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        var folderPrefix = scheme.InstallDirectory.TrimEnd('\\') + "\\";
+        var folderPrefix = scheme.Folder.TrimEnd('\\') + "\\";
         return PointerValueNames.Any(name => (key.GetValue(name) as string ?? string.Empty).StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase));
     }
 
     public static void ResetToWindowsDefault()
     {
         var (schemeName, paths) = FindWindowsDefaultScheme();
-        using (var key = Registry.CurrentUser.CreateSubKey(CursorsKey))
+        using (var key = Registry.CurrentUser.CreateSubKey(RegistryPaths.Cursors))
         {
             for (var i = 0; i < PointerValueNames.Length; i++)
                 key.SetValue(PointerValueNames[i], i < paths.Length ? paths[i] : string.Empty, RegistryValueKind.ExpandString);
@@ -48,13 +46,16 @@ internal static class ActivePointers
             key.SetValue(SchemeSourceValue, schemeName is null ? NoSchemeSource : SystemSchemeSource, RegistryValueKind.DWord);
         }
 
-        User32.SystemParametersInfo(User32.SpiSetCursors, 0, IntPtr.Zero, User32.SpifUpdateIniFile | User32.SpifSendChange);
+        Reload();
     }
+
+    public static void Reload()
+        => User32.SystemParametersInfo(User32.SpiSetCursors, 0, IntPtr.Zero, User32.SpifUpdateIniFile | User32.SpifSendChange);
 
     private static (string? Name, string[] Paths) FindWindowsDefaultScheme()
     {
         using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var schemes = root.OpenSubKey(SystemSchemesKey);
+        using var schemes = root.OpenSubKey(RegistryPaths.MachineSchemes);
         foreach (var name in WindowsDefaultSchemeNames)
         {
             if (schemes?.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is string value)

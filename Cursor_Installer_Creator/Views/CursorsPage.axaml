@@ -88,6 +88,11 @@
                                     <ui:FASymbolIconSource Symbol="Code"/>
                                 </ui:FAMenuFlyoutItem.IconSource>
                             </ui:FAMenuFlyoutItem>
+                            <ui:FAMenuFlyoutItem Text="Setup (.exe)" Command="{Binding ExportPackageCommand}" CommandParameter="{x:Static data:CursorPackageExportTypes.Setup}">
+                                <ui:FAMenuFlyoutItem.IconSource>
+                                    <ui:FASymbolIconSource Symbol="Download"/>
+                                </ui:FAMenuFlyoutItem.IconSource>
+                            </ui:FAMenuFlyoutItem>
                         </ui:FAMenuFlyout>
                     </Button.Flyout>
                 </Button>

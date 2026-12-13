@@ -1,6 +1,6 @@
 ﻿using System.Buffers.Binary;
 
-namespace Cursor_Installer_Creator.Repository.UninstallerRepo;
+namespace Cursor_Installer_Creator.Repository.SetupProgramRepo;
 
 /// <summary>
 /// Writes files in the SZDD format of compress.exe, which Windows Setup expands while it copies the files an INF lists.

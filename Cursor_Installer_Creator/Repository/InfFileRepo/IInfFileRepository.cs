@@ -13,4 +13,5 @@ public interface IInfFileRepository
     Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, bool archive = false, CancellationToken cancellationToken = default);
     Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
     Task WriteInfPackageInstallerAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
+    Task WriteInfPackageSetupAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
 }

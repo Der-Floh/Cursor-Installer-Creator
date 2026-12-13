@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-using Cursor_Installer_Creator.Uninstaller.Interop;
+using Cursor_Installer_Creator.Setup.Interop;
 
-namespace Cursor_Installer_Creator.Uninstaller;
+namespace Cursor_Installer_Creator.Setup;
 
 internal sealed class ProgressDialog
 {
@@ -41,7 +41,7 @@ internal sealed class ProgressDialog
             Callback = _callback,
         };
 
-        Marshal.ThrowExceptionForHR(ComCtl32.TaskDialogIndirect(ref config, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero));
+        Marshal.ThrowExceptionForHR(ComCtl32.TaskDialogIndirect(ref config, out _, IntPtr.Zero, IntPtr.Zero));
         return _failure;
     }
 

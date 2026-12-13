@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 
-namespace Cursor_Installer_Creator.Uninstaller;
+namespace Cursor_Installer_Creator.Setup;
 
 internal sealed class RunArguments(string installDirectory, int launcherProcessId)
 {

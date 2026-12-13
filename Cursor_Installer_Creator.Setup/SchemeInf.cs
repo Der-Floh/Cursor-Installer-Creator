@@ -1,56 +1,71 @@
 ﻿using System.Text;
 
-namespace Cursor_Installer_Creator.Uninstaller;
+namespace Cursor_Installer_Creator.Setup;
 
-internal sealed class InstalledScheme
+internal sealed class SchemeInf
 {
     private const string InfFileName = "install.inf";
     private const string StringsSection = "Strings";
     private const string UnregisterSection = "Scheme.Unreg";
+    private const string AppEntrySection = "Scheme.App";
     private const string SchemeNameKey = "SCHEME_NAME";
+    private const string ProviderKey = "PROVIDER";
     private const string MachineRoot = "HKLM";
 
-    private InstalledScheme(string installDirectory, string name, bool allUsers)
+    private SchemeInf(string folder, string name, string? provider, bool allUsers, bool hasAppEntry)
     {
-        InstallDirectory = installDirectory;
+        Folder = folder;
         Name = name;
+        Provider = provider;
         AllUsers = allUsers;
+        HasAppEntry = hasAppEntry;
     }
 
-    public string InstallDirectory { get; }
+    public string Folder { get; }
 
     public string Name { get; }
 
+    public string? Provider { get; }
+
     public bool AllUsers { get; }
 
-    public string InfPath => Path.Combine(InstallDirectory, InfFileName);
+    public bool HasAppEntry { get; }
 
-    public static InstalledScheme Load(string installDirectory)
+    public string InfPath => Path.Combine(Folder, InfFileName);
+
+    public static SchemeInf Load(string folder)
     {
-        if (string.IsNullOrWhiteSpace(installDirectory))
-            throw new ArgumentException("The install folder is required.", nameof(installDirectory));
+        if (string.IsNullOrWhiteSpace(folder))
+            throw new ArgumentException("The scheme folder is required.", nameof(folder));
 
-        var infPath = Path.Combine(installDirectory, InfFileName);
+        var infPath = Path.Combine(folder, InfFileName);
         if (!File.Exists(infPath))
-            throw new FileNotFoundException($"{installDirectory} has no {InfFileName}, so there's no scheme to uninstall.", infPath);
+            throw new FileNotFoundException($"There's no {InfFileName} in {folder}.", infPath);
 
         string? name = null;
+        string? provider = null;
         var allUsers = false;
+        var hasAppEntry = false;
         var section = string.Empty;
         foreach (var line in File.ReadLines(infPath, Encoding.Default).Select(line => line.Trim()))
         {
             if (IsSectionHeader(line))
+            {
                 section = line.Substring(1, line.Length - 2).Trim();
-            else if (IsSection(section, StringsSection) && TryReadValue(line, SchemeNameKey, out var value))
-                name = value;
+                hasAppEntry |= IsSection(section, AppEntrySection);
+            }
+            else if (IsSection(section, StringsSection) && TryReadValue(line, SchemeNameKey, out var schemeName))
+                name = schemeName;
+            else if (IsSection(section, StringsSection) && TryReadValue(line, ProviderKey, out var providerName))
+                provider = providerName;
             else if (IsSection(section, UnregisterSection) && line.Length > 0)
                 allUsers = line.StartsWith(MachineRoot, StringComparison.OrdinalIgnoreCase);
         }
 
         if (name is null || name.Length == 0)
-            throw new InvalidDataException($"The {InfFileName} in {installDirectory} doesn't name a cursor scheme.");
+            throw new InvalidDataException($"The {InfFileName} in {folder} doesn't name a cursor scheme.");
 
-        return new InstalledScheme(installDirectory, name, allUsers);
+        return new SchemeInf(folder, name, provider, allUsers, hasAppEntry);
     }
 
     private static bool IsSectionHeader(string line)

@@ -120,6 +120,9 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
                 case CursorPackageExportTypes.Installer:
                     await _infFileRepository.WriteInfPackageInstallerAsync(package, folder);
                     break;
+                case CursorPackageExportTypes.Setup:
+                    await _infFileRepository.WriteInfPackageSetupAsync(package, folder);
+                    break;
                 default:
                     throw new NotSupportedException($"Unsupported package type: {packageType}");
             }
@@ -137,6 +140,7 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
         CursorPackageExportTypes.Folder => "a folder",
         CursorPackageExportTypes.Zip => "a ZIP archive",
         CursorPackageExportTypes.Installer => "an installer",
+        CursorPackageExportTypes.Setup => "a setup program",
         _ => throw new NotSupportedException($"Unsupported package type: {packageType}"),
     };
 

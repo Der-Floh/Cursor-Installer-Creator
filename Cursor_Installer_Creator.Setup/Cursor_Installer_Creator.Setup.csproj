@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net472</TargetFramework>
-    <AssemblyName>uninstall</AssemblyName>
+    <AssemblyName>setup</AssemblyName>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -10,7 +10,11 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <AssemblyTitle>Cursor scheme uninstaller</AssemblyTitle>
-    <Description>Removes a cursor scheme installed from a Cursor Installer Creator package and switches back to the Windows pointers when the scheme is in use.</Description>
+    <AssemblyTitle>Cursor scheme setup</AssemblyTitle>
+    <Description>Installs a cursor scheme packaged by Cursor Installer Creator, or removes it again and switches back to the Windows pointers when the scheme is in use.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
 </Project>

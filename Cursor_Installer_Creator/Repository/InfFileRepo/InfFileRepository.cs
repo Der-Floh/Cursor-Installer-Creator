@@ -1,4 +1,5 @@
-﻿using System.IO.Compression;
+﻿using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Text;
 
 using Avalonia.Platform;
@@ -8,7 +9,7 @@ using Cursor_Installer_Creator.Data;
 using Cursor_Installer_Creator.Extensions;
 using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
 using Cursor_Installer_Creator.Repository.CursorRepo;
-using Cursor_Installer_Creator.Repository.UninstallerRepo;
+using Cursor_Installer_Creator.Repository.SetupProgramRepo;
 using Cursor_Installer_Creator.Service.InfServ;
 
 using Microsoft.Extensions.Logging;
@@ -24,15 +25,15 @@ public sealed class InfFileRepository : IInfFileRepository
     private readonly IInfParserService _infParserService;
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
     private readonly ICursorRepository _cursorRepository;
-    private readonly IUninstallerRepository _uninstallerRepository;
+    private readonly ISetupProgramRepository _setupProgramRepository;
     private readonly ILogger<InfFileRepository> _logger;
 
-    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, IUninstallerRepository uninstallerRepository, ILogger<InfFileRepository> logger)
+    public InfFileRepository(IInfParserService infParserService, ICursorAssignmentRepository cursorAssignmentRepository, ICursorRepository cursorRepository, ISetupProgramRepository setupProgramRepository, ILogger<InfFileRepository> logger)
     {
         _infParserService = infParserService;
         _cursorAssignmentRepository = cursorAssignmentRepository;
         _cursorRepository = cursorRepository;
-        _uninstallerRepository = uninstallerRepository;
+        _setupProgramRepository = setupProgramRepository;
         _logger = logger;
     }
 
@@ -159,13 +160,48 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var scriptContent = await BuildInstallerScriptAsync(cleanedInfFile, GetPackageFiles(cleanedInfFile), cancellationToken);
 
-        var installerFileName = cleanedInfFile.SchemeName!.Replace(" ", "_");
-        var installerFile = await destination.CreateFileAsync($"{installerFileName}-Setup.bat")
+        var installerFile = await destination.CreateFileAsync(GetSetupFileName(cleanedInfFile, ".bat"))
             ?? throw new InvalidOperationException("Could not create installer file.");
 
         await using var stream = await installerFile.OpenWriteAsync();
         await using var writer = new StreamWriter(stream, _utf8NoBom);
         await writer.WriteAsync(scriptContent);
+    }
+
+    public async Task WriteInfPackageSetupAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(infFile);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        if (string.IsNullOrWhiteSpace(infFile.SchemeName) || string.IsNullOrWhiteSpace(infFile.Provider))
+            throw new InvalidOperationException("Package Name and Provider are required for export.");
+
+        _logger.LogInformation("Exporting setup program: SchemeName={SchemeName}", infFile.SchemeName);
+
+        var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
+
+        await using var payload = new MemoryStream();
+        await WriteArchiveAsync(payload, cleanedInfFile, cancellationToken);
+
+        var setupFile = await destination.CreateFileAsync(GetSetupFileName(cleanedInfFile, ".exe"))
+            ?? throw new InvalidOperationException("Could not create setup file.");
+
+        await using var stream = await setupFile.OpenWriteAsync();
+        await stream.WriteAsync(_setupProgramRepository.GetSetupProgram(), cancellationToken);
+        await stream.WriteAsync(payload.GetBuffer().AsMemory(0, (int)payload.Length), cancellationToken);
+        await stream.WriteAsync(CreateSetupTrailer(payload.Length), cancellationToken);
+    }
+
+    private static string GetSetupFileName(InfFile infFile, string extension)
+        => $"{infFile.SchemeName!.Replace(" ", "_")}{Constants.SetupFileSuffix}{extension}";
+
+    private static byte[] CreateSetupTrailer(long payloadLength)
+    {
+        var marker = Encoding.ASCII.GetBytes(Constants.SetupPayloadMarker);
+        var trailer = new byte[marker.Length + sizeof(long)];
+        marker.CopyTo(trailer, 0);
+        BinaryPrimitives.WriteInt64LittleEndian(trailer.AsSpan(marker.Length), payloadLength);
+        return trailer;
     }
 
     private static async Task<string> BuildInstallerScriptAsync(InfFile infFile, IEnumerable<PackageFile> files, CancellationToken cancellationToken)
@@ -199,7 +235,7 @@ public sealed class InfFileRepository : IInfFileRepository
         }
 
         if (infFile.AppEntry.IsEnabled)
-            yield return new PackageFile(Constants.CompressedUninstallerFileName, _uninstallerRepository.GetCompressedUninstaller());
+            yield return new PackageFile(Constants.CompressedUninstallerFileName, _setupProgramRepository.GetCompressedUninstaller());
 
         yield return new PackageFile(Constants.DefaultInstallerFileName, SerializeInf(infFile));
     }

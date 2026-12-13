@@ -40,16 +40,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Cursor_Installer_Creator.Uninstaller\Cursor_Installer_Creator.Uninstaller.csproj"
+    <ProjectReference Include="..\Cursor_Installer_Creator.Setup\Cursor_Installer_Creator.Setup.csproj"
                       ReferenceOutputAssembly="false"
                       SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PublishAot"
-                      OutputItemType="UninstallerExecutable" />
+                      OutputItemType="SetupProgramExecutable" />
   </ItemGroup>
 
-  <Target Name="EmbedUninstaller" AfterTargets="ResolveProjectReferences">
+  <Target Name="EmbedSetupProgram" AfterTargets="ResolveProjectReferences">
     <ItemGroup>
-      <AvaloniaResource Include="@(UninstallerExecutable)" Link="Resources\uninstall.exe" />
+      <AvaloniaResource Include="@(SetupProgramExecutable)" Link="Resources\setup.exe" />
     </ItemGroup>
   </Target>
 </Project>

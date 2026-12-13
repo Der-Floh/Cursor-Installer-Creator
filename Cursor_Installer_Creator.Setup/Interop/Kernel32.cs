@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace Cursor_Installer_Creator.Uninstaller.Interop;
+namespace Cursor_Installer_Creator.Setup.Interop;
 
 internal static class Kernel32
 {

@@ -5,4 +5,5 @@ public enum CursorPackageExportTypes
     Folder,
     Zip,
     Installer,
+    Setup,
 }

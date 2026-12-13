@@ -1,6 +1,6 @@
 ﻿using System.Security.Principal;
 
-namespace Cursor_Installer_Creator.Uninstaller;
+namespace Cursor_Installer_Creator.Setup;
 
 internal static class Elevation
 {
