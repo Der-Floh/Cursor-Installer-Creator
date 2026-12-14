@@ -2,19 +2,120 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:notifications="using:Cursor_Installer_Creator.Service.NotificationServ"
+             xmlns:data="using:Cursor_Installer_Creator.Data"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
              x:Class="Cursor_Installer_Creator.Views.CursorInstallerMainContainer"
              AttachedToVisualTree="UserControl_AttachedToVisualTree"
              SizeChanged="UserControl_SizeChanged">
 
-    <Panel Name="ResponsiveHost">
-        <WindowNotificationManager Name="MainWindowNotificationManager" FontSize="20">
-			<WindowNotificationManager.Styles>
-                <Style Selector="NotificationCard.clickable">
-                    <Setter Property="Cursor" Value="Hand" />
-                </Style>
-            </WindowNotificationManager.Styles>
-        </WindowNotificationManager>
-    </Panel>
+    <LayoutTransformControl Name="ScaleHost">
+        <Panel>
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Border Name="TitleBarHost" Classes="titleBar" WindowDecorationProperties.ElementRole="TitleBar">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Image Classes="titleBarIcon" Source="{StaticResource AppIcon}"/>
+                        <TextBlock Grid.Column="1" Classes="titleBarText" Text="Cursor Installer Creator"/>
+                        <HyperlinkButton Grid.Column="2" Name="GetWindowsAppLink" Classes="titleBarLink" Content="Get the Windows app" IsVisible="False" WindowDecorationProperties.ElementRole="User"/>
+                    </Grid>
+                </Border>
+
+                <ui:FANavigationView Grid.Row="1" Name="NavView"
+                                     PaneDisplayMode="LeftCompact" IsPaneOpen="False" OpenPaneLength="280"
+                                     IsSettingsVisible="False" IsBackButtonVisible="False"
+                                     SelectionChanged="NavView_SelectionChanged">
+                    <ui:FANavigationView.MenuItems>
+                        <ui:FANavigationViewItem Content="Cursors" Tag="{x:Static data:AppPage.Cursors}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ic:FluentIconSource Icon="Cursor"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
+                        <ui:FANavigationViewItem Content="Metadata" Tag="{x:Static data:AppPage.Metadata}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ic:FluentIconSource Icon="Tag"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
+                        <ui:FANavigationViewItem Content="App entry" Tag="{x:Static data:AppPage.AppEntry}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ic:FluentIconSource Icon="Apps"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
+                    </ui:FANavigationView.MenuItems>
+                    <ui:FANavigationView.FooterMenuItems>
+                        <ui:FANavigationViewItem Content="Settings" Tag="{x:Static data:AppPage.Settings}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ic:FluentIconSource Icon="Settings"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
+                    </ui:FANavigationView.FooterMenuItems>
+                    <Panel Name="PageHost"/>
+                </ui:FANavigationView>
+
+                <Border Grid.Row="2" Name="BottomTabs" Classes="bottomTabs" IsVisible="False">
+                    <UniformGrid Name="TabStrip" Columns="4" ColumnSpacing="8">
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.Cursors}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ic:FluentIcon Icon="Cursor" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="Cursors" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.Metadata}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ic:FluentIcon Icon="Tag" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="Metadata" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.AppEntry}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ic:FluentIcon Icon="Apps" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="App entry" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static data:AppPage.Settings}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ic:FluentIcon Icon="Settings" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="Settings" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+
+            <ItemsControl Name="NotificationHost" Classes="notificationHost">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="notifications:AppNotification">
+                        <Border Classes="toast">
+                            <ui:FAInfoBar IsOpen="True" IsClosable="True"
+                                          Title="{Binding Title}" Message="{Binding Message}" Severity="{Binding Severity}"
+                                          CloseButtonCommand="{Binding CloseCommand}">
+                                <ui:FAInfoBar.ActionButton>
+                                    <Button Content="{Binding ActionLabel}" Command="{Binding ActionCommand}" IsVisible="{Binding HasAction}"/>
+                                </ui:FAInfoBar.ActionButton>
+                            </ui:FAInfoBar>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Panel>
+    </LayoutTransformControl>
 
 </UserControl>

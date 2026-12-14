@@ -1,5 +1,10 @@
-using Avalonia.Controls.Notifications;
+using System.Collections.ObjectModel;
+
 using Avalonia.Threading;
+
+using CommunityToolkit.Mvvm.Input;
+
+using FluentAvalonia.UI.Controls;
 
 using Microsoft.Extensions.Logging;
 
@@ -7,51 +12,72 @@ namespace Cursor_Installer_Creator.Service.NotificationServ;
 
 public sealed class NotificationService : INotificationService
 {
-    private WindowNotificationManager? _manager;
+    private const int MaxVisibleNotifications = 3;
+    private const string ErrorTitle = "Error";
+    private static readonly TimeSpan AutoCloseDelay = TimeSpan.FromSeconds(6);
+
+    private readonly ObservableCollection<AppNotification> _notifications = [];
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(ILogger<NotificationService> logger)
     {
         _logger = logger;
+        Notifications = new ReadOnlyObservableCollection<AppNotification>(_notifications);
     }
 
-    public void Setup(WindowNotificationManager notificationManager) => _manager = notificationManager;
+    public ReadOnlyObservableCollection<AppNotification> Notifications { get; }
 
-    public void ShowInfo(string message) => ShowInfo("ℹ️ Information", message);
-    public void ShowInfo(string title, string message) => ShowNotification(title, message, NotificationType.Information);
+    public void ShowInfo(string title, string message, NotificationAction? action = null)
+        => Show(title, message, FAInfoBarSeverity.Informational, action);
 
-    public void ShowSuccess(string message) => ShowSuccess("✅ Success", message);
-    public void ShowSuccess(string title, string message) => ShowNotification(title, message, NotificationType.Success);
+    public void ShowSuccess(string title, string message, NotificationAction? action = null)
+        => Show(title, message, FAInfoBarSeverity.Success, action);
 
-    public void ShowWarning(string message) => ShowWarning("⚠️ Warning", message);
-    public void ShowWarning(string title, string message) => ShowNotification(title, message, NotificationType.Warning);
+    public void ShowWarning(string title, string message, NotificationAction? action = null)
+        => Show(title, message, FAInfoBarSeverity.Warning, action);
 
-    public void ShowError(string message) => ShowError("❌ Error", message);
-    public void ShowError(string title, string message) => ShowNotification(title, message, NotificationType.Error);
+    public void ShowError(string title, string message, NotificationAction? action = null)
+        => Show(title, message, FAInfoBarSeverity.Error, action);
 
-    public void ShowNotification(string title, string message, NotificationType type)
-        => ShowNotification(new Notification { Type = type, Title = title, Message = message });
+    public void ShowError(string message) => ShowError(ErrorTitle, message);
 
-    public void ShowNotification(Notification notification)
+    private void Show(string title, string message, FAInfoBarSeverity severity, NotificationAction? action)
     {
-        try
+        if (!Dispatcher.UIThread.CheckAccess())
         {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                Dispatcher.UIThread.Invoke(() => ShowNotification(notification));
-                return;
-            }
-
-            string[] classes = notification.OnClick is null ? [] : ["clickable"];
-            if (classes.Length != 0)
-                notification.Expiration += TimeSpan.FromSeconds(5); // give user more time to click if there's an action
-
-            _logger.LogDebug("Showing notification: type={Type}, title={Title}", notification.Type, notification.Title);
-            _manager?.Show(notification, notification.Type, notification.Expiration, notification.OnClick, notification.OnClose, classes);
+            Dispatcher.UIThread.Post(() => Show(title, message, severity, action));
+            return;
         }
-        catch (Exception ex)
+
+        var notification = Create(title, message, severity, action);
+        _logger.LogDebug("Showing notification: severity={Severity}, title={Title}", severity, title);
+
+        _notifications.Add(notification);
+        while (_notifications.Count > MaxVisibleNotifications)
+            _notifications.RemoveAt(0);
+
+        if (action is null && severity is FAInfoBarSeverity.Informational or FAInfoBarSeverity.Success)
+            DispatcherTimer.RunOnce(() => _notifications.Remove(notification), AutoCloseDelay);
+    }
+
+    private AppNotification Create(string title, string message, FAInfoBarSeverity severity, NotificationAction? action)
+    {
+        AppNotification? notification = null;
+        notification = new AppNotification
         {
-            _logger.LogWarning(ex, "Failed to show notification: {Title}", notification.Title);
-        }
+            Title = title,
+            Message = message,
+            Severity = severity,
+            CloseCommand = new RelayCommand(() => _notifications.Remove(notification!)),
+            ActionLabel = action?.Label,
+            ActionCommand = action is null
+                ? null
+                : new RelayCommand(() =>
+                {
+                    _notifications.Remove(notification!);
+                    action.Execute();
+                }),
+        };
+        return notification;
     }
 }

@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <SetupRole Condition="'$(SetupRole)' == ''">Setup</SetupRole>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SetupRole)' == 'Setup'">
+    <AssemblyName>setup</AssemblyName>
+    <AssemblyTitle>Cursor scheme setup</AssemblyTitle>
+    <ApplicationIcon>icon-setup.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SetupRole)' == 'Uninstall'">
+    <AssemblyName>uninstall</AssemblyName>
+    <AssemblyTitle>Cursor scheme uninstaller</AssemblyTitle>
+    <ApplicationIcon>icon-uninstall.ico</ApplicationIcon>
+    <OutputPath>bin\Uninstall\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\Uninstall\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Description>Installs a cursor scheme packaged by Cursor Installer Creator, or removes it again and switches back to the Windows pointers when the scheme is in use.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+</Project>

@@ -1,21 +1,297 @@
 <Styles xmlns="https://github.com/avaloniaui"
-		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+        xmlns:views="using:Cursor_Installer_Creator.Views">
 
-	<!-- Svg Enabled / Disabled -->
-	<Style Selector="Svg">
-		<Setter Property="Svg.Css" Value="{DynamicResource SvgCssEnabled}"/>
-	</Style>
-	<Style Selector="Svg:disabled">
-		<Setter Property="Svg.Css" Value="{DynamicResource SvgCssDisabled}"/>
-	</Style>
+    <Style Selector=":is(Button), ComboBox, :is(ListBoxItem), MenuItem, ui|FAMenuFlyoutItem">
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector=":is(Button):disabled, ComboBox:disabled">
+        <Setter Property="Cursor" Value="Arrow"/>
+    </Style>
 
-	<Style Selector="Button">
-		<Setter Property="Cursor" Value="Hand"/>
-		<Setter Property="Padding" Value="10"/>
-	</Style>
+    <Style Selector="Popup">
+        <Setter Property="InheritsTransform" Value="True"/>
+    </Style>
 
-	<Style Selector="ComboBox">
-		<Setter Property="Cursor" Value="Hand"/>
-	</Style>
-	
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="LineHeight" Value="16"/>
+    </Style>
+    <Style Selector="TextBlock.subtitle">
+        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="LineHeight" Value="28"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.pageTitle">
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="LineHeight" Value="36"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.sectionHeader">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,20,0,4"/>
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.error">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+    </Style>
+    <Style Selector="TextBox.error">
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+    </Style>
+
+    <Style Selector=":is(Control).compactOnly">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact :is(Control).compactOnly">
+        <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact :is(Control).wideOnly">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+
+    <Style Selector="Border.titleBar">
+        <Setter Property="Height" Value="48"/>
+    </Style>
+    <Style Selector="Border.titleBar Image.titleBarIcon">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Margin" Value="16,0,12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.titleBar TextBlock.titleBarText">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.titleBar HyperlinkButton.titleBarLink">
+        <Setter Property="Margin" Value="0,0,16,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.web Border.titleBar">
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.web Border.titleBar Image.titleBarIcon">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.web Border.titleBar TextBlock.titleBarText">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style Selector="Border.bottomTabs">
+        <Setter Property="Height" Value="64"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    </Style>
+    <Style Selector="Panel.tabIcon">
+        <Setter Property="Width" Value="56"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.tabPill">
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector="RadioButton.bottomTab:checked Border.tabPill">
+        <Setter Property="Opacity" Value="0.15"/>
+    </Style>
+    <Style Selector="RadioButton.bottomTab:checked TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style Selector="ItemsControl.notificationHost">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="Width" Value="420"/>
+        <Setter Property="Margin" Value="24,0,24,88"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact ItemsControl.notificationHost">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Margin" Value="12,0,12,141"/>
+    </Style>
+    <Style Selector="Border.toast">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="BoxShadow" Value="{StaticResource ToastShadow}"/>
+    </Style>
+
+    <Style Selector="StackPanel.page">
+        <Setter Property="Margin" Value="32,24"/>
+    </Style>
+    <Style Selector="StackPanel.settingsPage">
+        <Setter Property="MaxWidth" Value="1000"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact StackPanel.page">
+        <Setter Property="Margin" Value="16"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact TextBlock.pageTitle">
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="LineHeight" Value="32"/>
+    </Style>
+    <Style Selector="ui|FASettingsExpanderItem.card /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="MinHeight" Value="68"/>
+    </Style>
+    <Style Selector=":is(Control).settingsControl">
+        <Setter Property="Width" Value="300"/>
+    </Style>
+    <Style Selector="TextBox.multiline">
+        <Setter Property="AcceptsReturn" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="MinHeight" Value="64"/>
+        <Setter Property="MaxHeight" Value="160"/>
+        <Setter Property="Margin" Value="0,8"/>
+    </Style>
+
+    <Style Selector="Border.pointerCard">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="MinHeight" Value="74"/>
+    </Style>
+    <Style Selector="Border.pointerPreviewArea">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="12,12,0,12"/>
+    </Style>
+    <Style Selector="StackPanel.cardActions">
+        <Setter Property="Margin" Value="0,0,8,0"/>
+    </Style>
+    <Style Selector="Border.pointerCard:pointerover">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Border.pointerThumb">
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="views|BitmapAnimation.pointerThumbImage">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ui|FAInfoBadge.customBadge">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Margin" Value="0,-3,-3,0"/>
+    </Style>
+    <Style Selector="StackPanel.pointerText">
+        <Setter Property="Margin" Value="12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.dropOverlay">
+        <Setter Property="IsVisible" Value="False"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+    </Style>
+    <Style Selector="Panel.dragOver > Border.dropOverlay">
+        <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="Rectangle.dropOutline">
+        <Setter Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+        <Setter Property="RadiusX" Value="8"/>
+        <Setter Property="RadiusY" Value="8"/>
+    </Style>
+    <Style Selector="Button.cardAction">
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
+    </Style>
+    <Style Selector="Button.cardAction ic|FluentIcon">
+        <Setter Property="FontSize" Value="24"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Border.pointerCard">
+        <Setter Property="MinHeight" Value="62"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Border.pointerPreviewArea">
+        <Setter Property="Padding" Value="12,8,0,8"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact StackPanel.cardActions">
+        <Setter Property="Margin" Value="0,0,4,0"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Border.pointerThumb">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Button.cardAction">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+    </Style>
+
+    <Style Selector="Panel.importTile">
+        <Setter Property="MinHeight" Value="74"/>
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Panel.importTile Rectangle.tileOutline">
+        <Setter Property="Stroke" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+        <Setter Property="StrokeThickness" Value="1"/>
+        <Setter Property="RadiusX" Value="8"/>
+        <Setter Property="RadiusY" Value="8"/>
+    </Style>
+    <Style Selector="Panel.importTile.dragOver">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Panel.importTile.dragOver Rectangle.tileOutline">
+        <Setter Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+    </Style>
+    <Style Selector="Grid.importTileContent">
+        <Setter Property="Margin" Value="12,12,8,12"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Grid.importTileContent">
+        <Setter Property="Margin" Value="12,8,8,8"/>
+    </Style>
+    <Style Selector="Border.importIcon">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+    </Style>
+
+    <Style Selector="Panel.loadingVeil > Border.veil">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
+        <Setter Property="Opacity" Value="0.85"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+
+    <Style Selector="Border.commandBar">
+        <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="Padding" Value="32,16"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact Border.commandBar">
+        <Setter Property="Padding" Value="16,12"/>
+    </Style>
+    <Style Selector="Button.exportButton">
+        <Setter Property="Grid.Column" Value="2"/>
+    </Style>
+    <Style Selector="views|CursorInstallerMainContainer.compact.web Button.exportButton">
+        <Setter Property="Grid.Column" Value="0"/>
+        <Setter Property="Grid.ColumnSpan" Value="3"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="MinHeight" Value="40"/>
+    </Style>
+    <Style Selector="ui|FAProgressRing.buttonRing">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+    </Style>
+    <Style Selector="ic|FluentIcon.buttonIcon">
+        <Setter Property="FontSize" Value="16"/>
+    </Style>
+
 </Styles>

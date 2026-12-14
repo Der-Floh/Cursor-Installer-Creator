@@ -1,73 +1,64 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 
+using Cursor_Installer_Creator.Data;
 using Cursor_Installer_Creator.ViewModels;
-
-using UserControl = Avalonia.Controls.UserControl;
 
 namespace Cursor_Installer_Creator.Views;
 
 public sealed partial class CursorListView : UserControl
 {
+    private const string DragOverClass = "dragOver";
+
     public CursorListView()
     {
         InitializeComponent();
     }
 
-    private void ImportInfPanel_DragEnter(object? sender, DragEventArgs e)
+    private void ImportTile_DragEnter(object? sender, DragEventArgs e)
     {
-        if (sender is Border border && IsValidCursorDrop(e))
-            border.BorderThickness = new Thickness(4);
+        if (sender is Panel tile && IsValidInfDrop(e))
+            tile.Classes.Set(DragOverClass, true);
     }
 
-    private void ImportInfPanel_DragLeave(object? sender, DragEventArgs e)
+    private void ImportTile_DragLeave(object? sender, DragEventArgs e)
     {
-        if (sender is Border border)
-            border.BorderThickness = new Thickness(0);
+        if (sender is Panel tile)
+            tile.Classes.Set(DragOverClass, false);
     }
 
-    private void ImportInfPanel_DragOver(object? sender, DragEventArgs e)
+    private void ImportTile_DragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = IsValidCursorDrop(e)
+        e.DragEffects = IsValidInfDrop(e)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
     }
 
-    private async void ImportInfPanel_Drop(object? sender, DragEventArgs e)
+    private async void ImportTile_Drop(object? sender, DragEventArgs e)
     {
-        if (sender is Border border)
-            border.BorderThickness = new Thickness(0);
+        if (sender is Panel tile)
+            tile.Classes.Set(DragOverClass, false);
 
-        var file = GetSingleAcceptedFile(e);
-        if (file is null)
+        var file = GetSingleInfFile(e);
+        if (file is null || DataContext is not CursorListViewModel viewModel)
             return;
 
-        if (DataContext is not CursorListViewModel viewModel)
-            return;
-
-        await viewModel.RunGuardedAsync(async () => await viewModel.ImportInfFileAsync(file));
+        await viewModel.RunGuardedAsync(() => viewModel.ImportInfFileAsync(file));
     }
 
-    private static bool IsValidCursorDrop(DragEventArgs e)
+    private static bool IsValidInfDrop(DragEventArgs e)
         => OperatingSystem.IsBrowser()
             ? e.DataTransfer.Formats.Contains(DataFormat.File)
-            : GetSingleAcceptedFile(e) is not null;
+            : GetSingleInfFile(e) is not null;
 
-    private static IStorageFile? GetSingleAcceptedFile(DragEventArgs e)
+    private static IStorageFile? GetSingleInfFile(DragEventArgs e)
     {
         if (!e.DataTransfer.Formats.Contains(DataFormat.File))
             return null;
 
-        var files = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().ToArray();
-        if (files is null || files.Length == 0)
-            return null;
-
-        var file = files[0];
-        var isInfFile = Path.GetExtension(file.Name).Equals(".inf", StringComparison.OrdinalIgnoreCase);
-
-        return isInfFile
+        var file = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault();
+        return file is not null && Path.GetExtension(file.Name).Equals(Constants.InfFileExtension, StringComparison.OrdinalIgnoreCase)
             ? file
             : null;
     }

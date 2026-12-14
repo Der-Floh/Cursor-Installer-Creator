@@ -1,0 +1,56 @@
+using System.ComponentModel;
+using System.Globalization;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+
+using Cursor_Installer_Creator.Data;
+using Cursor_Installer_Creator.Repository.CursorAssignmentRepo;
+using Cursor_Installer_Creator.Service.NotificationServ;
+
+namespace Cursor_Installer_Creator.ViewModels;
+
+public sealed partial class AppEntryViewModel : ViewModelBase
+{
+    public MetadataViewModel Metadata { get; }
+    public IReadOnlyList<ComboChoice<int>> IconPointers { get; }
+
+    public AppEntry Entry => _cursorListViewModel.CurrentInfFile.AppEntry;
+
+    [ObservableProperty]
+    public partial ComboChoice<int>? IconPointer { get; set; }
+
+    private readonly CursorListViewModel _cursorListViewModel;
+
+    public AppEntryViewModel(MetadataViewModel metadata, CursorListViewModel cursorListViewModel, ICursorAssignmentRepository cursorAssignmentRepository, INotificationService notificationService) : base(notificationService)
+    {
+        Metadata = metadata;
+        _cursorListViewModel = cursorListViewModel;
+        IconPointers =
+        [
+            .. cursorAssignmentRepository.GetAllAssignments()
+                .OrderBy(assignment => assignment.Order)
+                .Select(assignment => new ComboChoice<int> { Display = assignment.DisplayName ?? assignment.Name ?? assignment.Id.ToString(CultureInfo.InvariantCulture), Value = assignment.Id }),
+        ];
+        LoadIconPointer();
+
+        cursorListViewModel.PropertyChanged += OnCursorListPropertyChanged;
+    }
+
+    partial void OnIconPointerChanged(ComboChoice<int>? value)
+    {
+        if (value is not null)
+            Entry.IconAssignmentId = value.Value;
+    }
+
+    private void OnCursorListPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(CursorListViewModel.CurrentInfFile))
+            return;
+
+        OnPropertyChanged(nameof(Entry));
+        LoadIconPointer();
+    }
+
+    private void LoadIconPointer()
+        => IconPointer = IconPointers.FirstOrDefault(pointer => pointer.Value == Entry.IconAssignmentId) ?? IconPointers.FirstOrDefault();
+}

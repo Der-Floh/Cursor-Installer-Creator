@@ -4,23 +4,21 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 
 using Cursor_Installer_Creator.Data;
-using Cursor_Installer_Creator.Repository.CursorRepo;
-using Cursor_Installer_Creator.Service.CursorServ;
-using Cursor_Installer_Creator.Service.NotificationServ;
-
-using Microsoft.Extensions.DependencyInjection;
+using Cursor_Installer_Creator.ViewModels;
 
 namespace Cursor_Installer_Creator.Views;
 
 public sealed partial class CursorItemView : UserControl
 {
+    private const string DragOverClass = "dragOver";
+
     public static readonly StyledProperty<int> PreviewSizeProperty =
-        AvaloniaProperty.Register<CursorItemView, int>(nameof(PreviewSize), defaultValue: 32);
+        AvaloniaProperty.Register<CursorItemView, int>(nameof(PreviewSize), defaultValue: AppSettings.DefaultPreviewSize);
 
     public int PreviewSize
     {
@@ -28,11 +26,21 @@ public sealed partial class CursorItemView : UserControl
         set => SetValue(PreviewSizeProperty, value);
     }
 
+    public static readonly StyledProperty<bool> UseLargestPreviewSizeProperty =
+        AvaloniaProperty.Register<CursorItemView, bool>(nameof(UseLargestPreviewSize));
+
+    public bool UseLargestPreviewSize
+    {
+        get => GetValue(UseLargestPreviewSizeProperty);
+        set => SetValue(UseLargestPreviewSizeProperty, value);
+    }
+
     private readonly BitmapAnimation _previewAnimation;
     private readonly TranslateTransform _previewTransform = new();
     private OverlayLayer? _overlayLayer;
     private InfCursorEntry? _currentEntry;
     private bool _previewVisible;
+    private int _largestImageSize;
 
     public CursorItemView()
     {
@@ -54,11 +62,9 @@ public sealed partial class CursorItemView : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == PreviewSizeProperty)
-        {
-            var size = change.GetNewValue<int>();
-            _previewAnimation.Width = size;
-            _previewAnimation.Height = size;
-        }
+            ApplyPreviewSize();
+        else if (change.Property == UseLargestPreviewSizeProperty)
+            RefreshLargestImageSize();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -67,6 +73,8 @@ public sealed partial class CursorItemView : UserControl
         _overlayLayer = OverlayLayer.GetOverlayLayer(this);
         if (_overlayLayer is not null && !_overlayLayer.Children.Contains(_previewAnimation))
             _overlayLayer.Children.Add(_previewAnimation);
+
+        TrackEntry(DataContext as InfCursorEntry);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -76,22 +84,59 @@ public sealed partial class CursorItemView : UserControl
         _overlayLayer?.Children.Remove(_previewAnimation);
         _overlayLayer = null;
 
-        _currentEntry?.PropertyChanged -= OnEntryPropertyChanged;
-        _currentEntry = null;
+        TrackEntry(null);
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
+        if (this.IsAttachedToVisualTree())
+            TrackEntry(DataContext as InfCursorEntry);
+    }
+
+    private void TrackEntry(InfCursorEntry? entry)
+    {
         _currentEntry?.PropertyChanged -= OnEntryPropertyChanged;
-        _currentEntry = DataContext as InfCursorEntry;
+        _currentEntry = entry;
         _currentEntry?.PropertyChanged += OnEntryPropertyChanged;
-        _previewAnimation.ICursor = _currentEntry?.Cursor;
+        ShowEntryCursor();
     }
 
     private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(InfCursorEntry.Cursor))
-            _previewAnimation.ICursor = _currentEntry?.Cursor;
+            ShowEntryCursor();
+    }
+
+    private void ShowEntryCursor()
+    {
+        _previewAnimation.ICursor = _currentEntry?.Cursor;
+        RefreshLargestImageSize();
+    }
+
+    private void RefreshLargestImageSize()
+    {
+        _largestImageSize = 0;
+        ApplyPreviewSize();
+
+        if (UseLargestPreviewSize && _currentEntry?.Cursor is { } cursor && FindListViewModel() is { } viewModel)
+            _ = viewModel.RunGuardedAsync(() => LoadLargestImageSizeAsync(cursor));
+    }
+
+    private async Task LoadLargestImageSizeAsync(ICursor cursor)
+    {
+        var size = await cursor.GetLargestImageSizeAsync();
+        if (!UseLargestPreviewSize || cursor != _currentEntry?.Cursor)
+            return;
+
+        _largestImageSize = size;
+        ApplyPreviewSize();
+    }
+
+    private void ApplyPreviewSize()
+    {
+        var size = UseLargestPreviewSize && _largestImageSize > 0 ? _largestImageSize : PreviewSize;
+        _previewAnimation.Width = size;
+        _previewAnimation.Height = size;
     }
 
     private void OnPointerEntered(object? sender, PointerEventArgs e)
@@ -101,7 +146,7 @@ public sealed partial class CursorItemView : UserControl
 
         UpdateOverlayPosition(e);
         _previewVisible = true;
-        CursorDisplay.Cursor = new Cursor(StandardCursorType.None);
+        PreviewArea.Cursor = new Cursor(StandardCursorType.None);
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
@@ -131,21 +176,18 @@ public sealed partial class CursorItemView : UserControl
     {
         _previewAnimation.IsVisible = false;
         _previewVisible = false;
-        CursorDisplay.Cursor = Cursor.Default;
+        PreviewArea.Cursor = Cursor.Default;
         // Keep ICursor intact to preserve the frame cache and hotspot for the next hover.
     }
 
     private void OnDragEnter(object? sender, DragEventArgs e)
     {
-        if (sender is Border border && IsValidCursorDrop(e))
-            border[!Border.BorderBrushProperty] = new DynamicResourceExtension("AccentColor");
+        if (IsValidCursorDrop(e))
+            CardHost.Classes.Set(DragOverClass, true);
     }
 
     private void OnDragLeave(object? sender, DragEventArgs e)
-    {
-        if (sender is Border border)
-            border[!Border.BorderBrushProperty] = new DynamicResourceExtension("RegionColorDamp");
-    }
+        => CardHost.Classes.Set(DragOverClass, false);
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
@@ -156,47 +198,30 @@ public sealed partial class CursorItemView : UserControl
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        if (sender is Border border)
-            border[!Border.BorderBrushProperty] = new DynamicResourceExtension("RegionColorDamp");
+        CardHost.Classes.Set(DragOverClass, false);
 
         var file = GetSingleAcceptedFile(e);
-        if (file is null)
+        if (file is null || DataContext is not InfCursorEntry entry || FindListViewModel() is not { } viewModel)
             return;
 
-        if (DataContext is not InfCursorEntry entry)
-        {
-            App.Services.GetRequiredService<INotificationService>().ShowError("Invalid data context. Expected an InfCursorEntry instance.");
-            return;
-        }
-
-        try
-        {
-            var repository = App.Services.GetRequiredService<ICursorRepository>();
-            entry.Cursor = await repository.GetCursorFromFileAsync(file, entry.Assignment);
-        }
-        catch (Exception ex)
-        {
-            App.Services.GetRequiredService<INotificationService>().ShowError(ex.Message);
-        }
+        await viewModel.RunGuardedAsync(() => viewModel.ReplaceCursorAsync(entry, file));
     }
 
-    private static bool IsValidCursorDrop(DragEventArgs e)
+    private CursorListViewModel? FindListViewModel()
+        => this.FindAncestorOfType<ItemsControl>()?.DataContext as CursorListViewModel;
+
+    private bool IsValidCursorDrop(DragEventArgs e)
         => OperatingSystem.IsBrowser()
             ? e.DataTransfer.Formats.Contains(DataFormat.File)
             : GetSingleAcceptedFile(e) is not null;
 
-    private static IStorageFile? GetSingleAcceptedFile(DragEventArgs e)
+    private IStorageFile? GetSingleAcceptedFile(DragEventArgs e)
     {
         if (!e.DataTransfer.Formats.Contains(DataFormat.File))
             return null;
 
-        var files = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().ToArray();
-        if (files is null || files.Length == 0)
-            return null;
-
-        var file = files[0];
-
-        return App.Services.GetRequiredService<ICursorService>().IsValidCursorFile(file.Name)
+        var file = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault();
+        return file is not null && FindListViewModel()?.IsCursorFile(file.Name) == true
             ? file
             : null;
     }

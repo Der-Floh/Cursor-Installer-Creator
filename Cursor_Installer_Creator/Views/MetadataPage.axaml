@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1232" d:DesignHeight="752"
+             x:Class="Cursor_Installer_Creator.Views.MetadataPage"
+             x:DataType="vm:MetadataViewModel">
+
+    <ScrollViewer>
+        <StackPanel Classes="page settingsPage" Spacing="4">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="pageTitle" Text="Metadata"/>
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Details written into the .inf file of every package you export or install."/>
+            </StackPanel>
+
+            <TextBlock Classes="sectionHeader" Text="Package"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Scheme name" Description="Appears in the Windows pointer scheme list">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Rename"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <StackPanel Classes="settingsControl" Spacing="4">
+                        <TextBox AutomationProperties.Name="Scheme name" Text="{Binding SchemeName}" PlaceholderText="{Binding SchemeNamePlaceholder}" Classes.error="{Binding HasSchemeNameError}"/>
+                        <TextBlock Classes="caption error" Text="Enter a scheme name before exporting." TextWrapping="Wrap" IsVisible="{Binding HasSchemeNameError}"/>
+                    </StackPanel>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Provider" Description="Leave empty to use the provider from Settings">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Person"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl" AutomationProperties.Name="Provider" Text="{Binding Provider}" PlaceholderText="{Binding ProviderPlaceholder}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Description" Description="Shown by the setup program and saved in the app entry">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="TextDescription"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl multiline" AutomationProperties.Name="Description" Text="{Binding Description}" MaxLength="1000"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Signature" Description="Written as Signature in the [Version] section">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Signature"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" AutomationProperties.Name="Signature" ItemsSource="{Binding Signatures}" SelectedItem="{Binding Signature}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Version" Description="Written as DriverVer together with today's date">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Tag"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <StackPanel Classes="settingsControl" Spacing="4">
+                        <TextBox AutomationProperties.Name="Version" Text="{Binding DriverVersion}" PlaceholderText="{Binding DriverVersionPlaceholder}" Classes.error="{Binding HasDriverVersionError}"/>
+                        <TextBlock Classes="caption error" Text="Use a version like 1.0.0.0, with each part up to 65535." TextWrapping="Wrap" IsVisible="{Binding HasDriverVersionError}"/>
+                    </StackPanel>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Credits"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Artist" Description="Who drew the pointers, credited by the setup program and in credits.txt">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ImageEdit"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl" AutomationProperties.Name="Artist" Text="{Binding Artist}" MaxLength="200"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="License" Description="Text or a link, shown by the setup program and saved in credits.txt">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Certificate"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl multiline" AutomationProperties.Name="License" Text="{Binding License}" MaxLength="2000"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Installation"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Install for" Description="All users installs to Program Files and needs administrator approval. Ask during setup lets the setup program offer both; other packages install for the current user">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="People"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" AutomationProperties.Name="Install for" ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Switch to the scheme after installing" Description="When off, installing only adds the scheme to the list in Mouse settings">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="DesktopCursor"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch AutomationProperties.Name="Switch to the scheme after installing" IsChecked="{Binding SwitchToScheme}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -34,6 +34,10 @@ public abstract class ViewModelBase : ObservableObject, IViewModelBase
         {
             await action();
         }
+        catch (ActionableException ex)
+        {
+            _notificationService?.ShowError(ex.Title, ex.Message, ex.Action);
+        }
         catch (Exception ex)
         {
             _notificationService?.ShowError(ex.Message);

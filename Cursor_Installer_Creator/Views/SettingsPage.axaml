@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1232" d:DesignHeight="752"
+             x:Class="Cursor_Installer_Creator.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel">
+
+    <ScrollViewer>
+        <StackPanel Classes="page settingsPage" Spacing="4">
+            <TextBlock Classes="pageTitle" Text="Settings"/>
+
+            <TextBlock Classes="sectionHeader" Text="Package"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Provider" Description="Your name or studio, written into every package unless the Metadata page sets one">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Person"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <TextBox Classes="settingsControl" Text="{Binding Provider}" PlaceholderText="{Binding ProviderPlaceholder}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Preview image"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Add a preview image" Description="Folder and ZIP exports include a picture of every pointer, for example to share the scheme online">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ImageMultiple"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch AutomationProperties.Name="Add a preview image" IsChecked="{Binding CreatePackagePreview}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Pointer size" Description="The largest size a pointer is drawn at; smaller images are never enlarged"
+                                       IsEnabled="{Binding CreatePackagePreview}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ResizeImage"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" AutomationProperties.Name="Preview pointer size" ItemsSource="{Binding PreviewSizes}" SelectedItem="{Binding PackagePreviewPointerSize}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Theme" Description="Light or dark writes preview.png; both writes preview-light.png and preview-dark.png"
+                                       IsEnabled="{Binding CreatePackagePreview}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="DarkTheme"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" AutomationProperties.Name="Preview theme" ItemsSource="{Binding PackagePreviewThemes}" SelectedItem="{Binding PackagePreviewTheme}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Pointer preview"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Use the largest size in each file" Description="Show a pointer at the biggest size its .cur or .ani file contains">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ResizeLarge"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch IsChecked="{Binding UseLargestPreviewSize}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Hover preview size" Description="How big a pointer is drawn while you hover its card"
+                                       IsEnabled="{Binding !UseLargestPreviewSize}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="CursorHover"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" ItemsSource="{Binding PreviewSizes}" SelectedItem="{Binding PreviewSize}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="Appearance"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="App theme" Description="Follow Windows, or pick a theme for this app">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="DarkTheme"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <ui:FASettingsExpanderItem Classes="card" Content="UI size" Description="Make text and controls bigger or smaller">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="TextFontSize"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ComboBox Classes="settingsControl" ItemsSource="{Binding UiScales}" SelectedItem="{Binding UiScale}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Display}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+
+            <TextBlock Classes="sectionHeader" Text="About"/>
+            <ui:FASettingsExpanderItem Classes="card" Content="Cursor Installer Creator" Description="{Binding VersionText}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ui:FAImageIconSource Source="{StaticResource AppIcon}"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" IsVisible="{Binding CanCheckForUpdates}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Check for updates on start" Description="Look for a new version each time the app opens"
+                                       IsVisible="{Binding CanCheckForUpdates}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ArrowSync"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch IsChecked="{Binding CheckForUpdatesOnStartup}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Source code and issues" Description="Report a bug or suggest an idea on GitHub">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="Code"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <HyperlinkButton Content="Open GitHub" NavigateUri="{Binding RepositoryUri}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

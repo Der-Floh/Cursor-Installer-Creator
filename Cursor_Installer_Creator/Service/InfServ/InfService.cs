@@ -8,6 +8,7 @@ using Cursor_Installer_Creator.Extensions;
 using Cursor_Installer_Creator.Repository.CursorRepo;
 using Cursor_Installer_Creator.Repository.InfFileRepo;
 using Cursor_Installer_Creator.Service.StorageServ;
+using Cursor_Installer_Creator.Service.SystemCursorServ;
 
 using Microsoft.Extensions.Logging;
 
@@ -18,13 +19,15 @@ public sealed class InfService : IInfService
     private readonly IInfFileRepository _infFileRepository;
     private readonly IStorageService _storageService;
     private readonly ICursorRepository _cursorRepository;
+    private readonly ISystemCursorService _systemCursorService;
     private readonly ILogger<InfService> _logger;
 
-    public InfService(IInfFileRepository infFileRepository, IStorageService storageService, ICursorRepository cursorRepository, ILogger<InfService> logger)
+    public InfService(IInfFileRepository infFileRepository, IStorageService storageService, ICursorRepository cursorRepository, ISystemCursorService systemCursorService, ILogger<InfService> logger)
     {
         _infFileRepository = infFileRepository;
         _storageService = storageService;
         _cursorRepository = cursorRepository;
+        _systemCursorService = systemCursorService;
         _logger = logger;
     }
 
@@ -175,7 +178,7 @@ public sealed class InfService : IInfService
             var tempStorageFolder = await _storageService.StorageProvider.TryGetFolderFromPathAsync(tempDir)
                 ?? throw new InvalidOperationException($"Could not resolve temp directory as a storage folder: {tempDir}");
 
-            await _infFileRepository.WriteInfPackageAsync(infFile, tempStorageFolder, cancellationToken: cancellationToken);
+            await _infFileRepository.WriteInstallFilesAsync(infFile, tempStorageFolder, cancellationToken);
 
             var rundllPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "rundll32.exe");
             var arguments = $"setupapi,InstallHinfSection DefaultInstall 132 .\\{Constants.DefaultInstallerFileName}";
@@ -185,7 +188,7 @@ public sealed class InfService : IInfService
                 FileName = "cmd.exe",
                 Arguments = $"/c \"{rundllPath} {arguments}\"",
                 WorkingDirectory = tempDir,
-                Verb = "runas",
+                Verb = InstallLayout.For(infFile).RequiresAdmin ? "runas" : string.Empty,
                 UseShellExecute = true,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden
@@ -217,11 +220,14 @@ public sealed class InfService : IInfService
                     throw new InvalidOperationException($"Cursor installation failed (rundll32 exit code {process.ExitCode}).");
                 }
 
+                if (infFile.SwitchToScheme)
+                    _systemCursorService.ReloadCursors();
                 _logger.LogInformation("Cursor package installed successfully: {SchemeName}", infFile.SchemeName);
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 _logger.LogWarning("Cursor package installation cancelled by user");
+                throw new OperationCanceledException("Cursor installation was canceled at the administrator prompt.", ex);
             }
             catch (System.ComponentModel.Win32Exception ex)
             {

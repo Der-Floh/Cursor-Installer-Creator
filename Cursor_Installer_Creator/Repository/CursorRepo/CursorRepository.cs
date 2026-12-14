@@ -16,6 +16,8 @@ namespace Cursor_Installer_Creator.Repository.CursorRepo;
 public sealed class CursorRepository : ICursorRepository
 {
     private const string WindowsCursorRegistryPath = @"Control Panel\Cursors";
+    private const string SchemeSourceValueName = "Scheme Source";
+    private const int UnsavedSchemeSource = 0;
     private static readonly string WindowsCursorFolderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Cursors");
 
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
@@ -43,20 +45,20 @@ public sealed class CursorRepository : ICursorRepository
         var bytes = ms.ToArray();
 
         var cursorType = _cursorService.GetCursorTypeFromFile(fileName);
-        var cursor = GetCursorFromBytes(bytes, cursorType, assignment);
+        var cursor = GetCursorFromBytes(bytes, cursorType, assignment, fileName);
         _logger.LogDebug("Loaded cursor: {FileName}, type={Type}, bytes={Bytes}", fileName, cursorType, bytes.Length);
 
         return cursor;
     }
 
-    public ICursor GetCursorFromBytes(byte[] data, CursorType type, CursorAssignment? assignment = null)
+    public ICursor GetCursorFromBytes(byte[] data, CursorType type, CursorAssignment? assignment = null, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
         return type switch
         {
-            CursorType.cur => new CCursor(data, type, assignment),
-            CursorType.ani => new ACursor(data, type, assignment),
+            CursorType.cur => new CCursor(data, type, assignment, fileName),
+            CursorType.ani => new ACursor(data, type, assignment, fileName),
             _ => throw new NotSupportedException($"Unsupported cursor type for file: {data}"),
         };
     }
@@ -91,7 +93,7 @@ public sealed class CursorRepository : ICursorRepository
         }
 
         var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
-        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
         _logger.LogDebug("Loaded default cursor: {Name}, type={Type}", assignment.Name, cursorType);
         return cursor;
     }
@@ -127,7 +129,7 @@ public sealed class CursorRepository : ICursorRepository
                     {
                         var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
                         var cursorBytes = await File.ReadAllBytesAsync(cursorPath);
-                        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+                        var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
                         cursors.Add(cursor);
                     }
                 }
@@ -141,6 +143,38 @@ public sealed class CursorRepository : ICursorRepository
         cursors = [.. await AddMissingCursorsAsync(cursors)];
 
         return [.. cursors.OrderBy(x => x.Assignment?.Order)];
+    }
+
+    [SupportedOSPlatform("windows")]
+    public ActivePointerScheme? GetCurrWindowsScheme()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(WindowsCursorRegistryPath, writable: false);
+        if (key is null)
+            return null;
+
+        var pointerPaths = key.GetValueNames()
+            .Where(valueName => _cursorAssignmentRepository.GetAssignmentFromName(valueName, CursorAssignmentType.WindowsReg) is not null)
+            .Select(valueName => key.GetValue(valueName) as string)
+            .OfType<string>();
+        var scheme = FindCustomScheme(key.GetValue(null) as string, key.GetValue(SchemeSourceValueName) as int?, pointerPaths, WindowsCursorFolderPath);
+        _logger.LogDebug("Active pointer scheme: {Scheme}", (object?)scheme ?? "(none)");
+        return scheme;
+    }
+
+    private static ActivePointerScheme? FindCustomScheme(string? schemeName, int? schemeSource, IEnumerable<string> pointerPaths, string windowsCursorFolder)
+    {
+        if (string.IsNullOrWhiteSpace(schemeName) || schemeSource == UnsavedSchemeSource)
+            return null;
+
+        var folders = pointerPaths
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => Path.GetDirectoryName(path)?.TrimEnd('\\') ?? string.Empty)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (folders.All(folder => string.Equals(folder, windowsCursorFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)))
+            return null;
+
+        return new ActivePointerScheme(schemeName.Trim(), folders.Count == 1 ? folders[0] : null);
     }
 
     private void LogUnknownRegistryValue(string valueName, string? registryPath)
@@ -186,7 +220,7 @@ public sealed class CursorRepository : ICursorRepository
                 {
                     var cursorType = _cursorService.GetCursorTypeFromFile(cursorPath);
                     var cursorBytes = await File.ReadAllBytesAsync(cursorPath);
-                    var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment);
+                    var cursor = GetCursorFromBytes(cursorBytes, cursorType, assignment, Path.GetFileName(cursorPath));
                     return cursor;
                 }
             }
