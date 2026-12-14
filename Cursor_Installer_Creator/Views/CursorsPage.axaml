@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
              xmlns:data="using:Cursor_Installer_Creator.Data"
              xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
              xmlns:views="using:Cursor_Installer_Creator.Views"
@@ -20,7 +21,7 @@
 
                 <ui:FASettingsExpanderItem Classes="card" Content="Scheme name" Description="Appears in the Windows pointer scheme list">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Rename"/>
+                        <ic:FluentIconSource Icon="Rename"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <StackPanel Classes="settingsControl" Spacing="4">
@@ -50,8 +51,8 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FAProgressRing Classes="buttonRing" IsIndeterminate="True" IsVisible="{Binding InstallingCursor}"/>
                         <Panel IsVisible="{Binding !InstallingCursor}">
-                            <ui:FAPathIcon Classes="buttonIcon" Data="{StaticResource InstallIcon}" IsVisible="{Binding !Metadata.InstallsForAllUsers}"/>
-                            <ui:FAPathIcon Classes="buttonIcon" Data="{StaticResource ShieldIcon}" IsVisible="{Binding Metadata.InstallsForAllUsers}"/>
+                            <ic:FluentIcon Classes="buttonIcon" Icon="DesktopArrowDown" IsVisible="{Binding !Metadata.InstallsForAllUsers}"/>
+                            <ic:FluentIcon Classes="buttonIcon" Icon="Shield" IsVisible="{Binding Metadata.InstallsForAllUsers}"/>
                         </Panel>
                         <TextBlock Text="{Binding InstallButtonLabel}"/>
                     </StackPanel>
@@ -60,30 +61,30 @@
                 <Button Classes="accent exportButton" IsEnabled="{Binding !ExportingPackage}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FAProgressRing Classes="buttonRing" IsIndeterminate="True" IsVisible="{Binding ExportingPackage}"/>
-                        <ui:FASymbolIcon Symbol="Share" FontSize="16" IsVisible="{Binding !ExportingPackage}"/>
+                        <ic:FluentIcon Icon="Share" FontSize="16" IsVisible="{Binding !ExportingPackage}"/>
                         <TextBlock Text="{Binding ExportButtonLabel}"/>
-                        <ui:FASymbolIcon Symbol="ChevronDown" FontSize="12"/>
+                        <ic:FluentIcon Icon="ChevronDown" FontSize="12"/>
                     </StackPanel>
                     <Button.Flyout>
                         <ui:FAMenuFlyout Placement="TopEdgeAlignedRight">
                             <ui:FAMenuFlyoutItem Text="Folder" Command="{Binding ExportPackageCommand}" CommandParameter="{x:Static data:CursorPackageExportTypes.Folder}">
                                 <ui:FAMenuFlyoutItem.IconSource>
-                                    <ui:FASymbolIconSource Symbol="Folder"/>
+                                    <ic:FluentIconSource Icon="Folder"/>
                                 </ui:FAMenuFlyoutItem.IconSource>
                             </ui:FAMenuFlyoutItem>
                             <ui:FAMenuFlyoutItem Text="ZIP archive" Command="{Binding ExportPackageCommand}" CommandParameter="{x:Static data:CursorPackageExportTypes.Zip}">
                                 <ui:FAMenuFlyoutItem.IconSource>
-                                    <ui:FASymbolIconSource Symbol="ZipFolder"/>
+                                    <ic:FluentIconSource Icon="FolderZip"/>
                                 </ui:FAMenuFlyoutItem.IconSource>
                             </ui:FAMenuFlyoutItem>
                             <ui:FAMenuFlyoutItem Text="Installer (.bat)" Command="{Binding ExportPackageCommand}" CommandParameter="{x:Static data:CursorPackageExportTypes.Installer}">
                                 <ui:FAMenuFlyoutItem.IconSource>
-                                    <ui:FASymbolIconSource Symbol="Code"/>
+                                    <ic:FluentIconSource Icon="WindowConsole"/>
                                 </ui:FAMenuFlyoutItem.IconSource>
                             </ui:FAMenuFlyoutItem>
                             <ui:FAMenuFlyoutItem Text="Setup (.exe)" Command="{Binding ExportPackageCommand}" CommandParameter="{x:Static data:CursorPackageExportTypes.Setup}">
                                 <ui:FAMenuFlyoutItem.IconSource>
-                                    <ui:FASymbolIconSource Symbol="Download"/>
+                                    <ic:FluentIconSource Icon="Box"/>
                                 </ui:FAMenuFlyoutItem.IconSource>
                             </ui:FAMenuFlyoutItem>
                         </ui:FAMenuFlyout>

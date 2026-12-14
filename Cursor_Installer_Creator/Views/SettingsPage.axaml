@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
              xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1232" d:DesignHeight="752"
              x:Class="Cursor_Installer_Creator.Views.SettingsPage"
@@ -15,7 +16,7 @@
             <TextBlock Classes="sectionHeader" Text="Package"/>
             <ui:FASettingsExpanderItem Classes="card" Content="Provider" Description="Your name or studio, written into every package unless the Metadata page sets one">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Contact"/>
+                    <ic:FluentIconSource Icon="Person"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <TextBox Classes="settingsControl" Text="{Binding Provider}" PlaceholderText="{Binding ProviderPlaceholder}"/>
@@ -25,7 +26,7 @@
             <TextBlock Classes="sectionHeader" Text="Pointer preview"/>
             <ui:FASettingsExpanderItem Classes="card" Content="Use the largest size in each file" Description="Show a pointer at the biggest size its .cur or .ani file contains">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="FullScreenMaximize"/>
+                    <ic:FluentIconSource Icon="ResizeLarge"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch IsChecked="{Binding UseLargestPreviewSize}"/>
@@ -34,7 +35,7 @@
             <ui:FASettingsExpanderItem Classes="card" Content="Hover preview size" Description="How big a pointer is drawn while you hover its card"
                                        IsEnabled="{Binding !UseLargestPreviewSize}">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="ZoomIn"/>
+                    <ic:FluentIconSource Icon="CursorHover"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ComboBox Classes="settingsControl" ItemsSource="{Binding PreviewSizes}" SelectedItem="{Binding PreviewSize}">
@@ -50,7 +51,7 @@
             <TextBlock Classes="sectionHeader" Text="Appearance"/>
             <ui:FASettingsExpanderItem Classes="card" Content="App theme" Description="Follow Windows, or pick a theme for this app">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="DarkTheme"/>
+                    <ic:FluentIconSource Icon="DarkTheme"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ComboBox Classes="settingsControl" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}">
@@ -65,7 +66,7 @@
 
             <ui:FASettingsExpanderItem Classes="card" Content="UI size" Description="Make text and controls bigger or smaller">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="FontSize"/>
+                    <ic:FluentIconSource Icon="TextFontSize"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ComboBox Classes="settingsControl" ItemsSource="{Binding UiScales}" SelectedItem="{Binding UiScale}">
@@ -90,7 +91,7 @@
             <ui:FASettingsExpanderItem Classes="card" Content="Check for updates on start" Description="Look for a new version each time the app opens"
                                        IsVisible="{Binding CanCheckForUpdates}">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Sync"/>
+                    <ic:FluentIconSource Icon="ArrowSync"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch IsChecked="{Binding CheckForUpdatesOnStartup}"/>
@@ -98,7 +99,7 @@
             </ui:FASettingsExpanderItem>
             <ui:FASettingsExpanderItem Classes="card" Content="Source code and issues" Description="Report a bug or suggest an idea on GitHub">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FASymbolIconSource Symbol="Link"/>
+                    <ic:FluentIconSource Icon="Code"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <HyperlinkButton Content="Open GitHub" NavigateUri="{Binding RepositoryUri}"/>

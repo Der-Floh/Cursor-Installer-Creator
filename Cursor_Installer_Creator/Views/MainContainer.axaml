@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
              xmlns:notifications="using:Cursor_Installer_Creator.Service.NotificationServ"
              xmlns:data="using:Cursor_Installer_Creator.Data"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
@@ -28,24 +29,24 @@
                     <ui:FANavigationView.MenuItems>
                         <ui:FANavigationViewItem Content="Cursors" Tag="{x:Static data:AppPage.Cursors}">
                             <ui:FANavigationViewItem.IconSource>
-                                <ui:FAPathIconSource Data="{StaticResource CursorIcon}"/>
+                                <ic:FluentIconSource Icon="Cursor"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
                         <ui:FANavigationViewItem Content="Metadata" Tag="{x:Static data:AppPage.Metadata}">
                             <ui:FANavigationViewItem.IconSource>
-                                <ui:FASymbolIconSource Symbol="Tag"/>
+                                <ic:FluentIconSource Icon="Tag"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
                         <ui:FANavigationViewItem Content="App entry" Tag="{x:Static data:AppPage.AppEntry}">
                             <ui:FANavigationViewItem.IconSource>
-                                <ui:FAPathIconSource Data="{StaticResource AppsIcon}"/>
+                                <ic:FluentIconSource Icon="Apps"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
                     </ui:FANavigationView.MenuItems>
                     <ui:FANavigationView.FooterMenuItems>
                         <ui:FANavigationViewItem Content="Settings" Tag="{x:Static data:AppPage.Settings}">
                             <ui:FANavigationViewItem.IconSource>
-                                <ui:FASymbolIconSource Symbol="Settings"/>
+                                <ic:FluentIconSource Icon="Settings"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
                     </ui:FANavigationView.FooterMenuItems>
@@ -58,7 +59,7 @@
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
                                     <Border Classes="tabPill"/>
-                                    <ui:FAPathIcon Data="{StaticResource CursorIcon}" Width="20" Height="20"/>
+                                    <ic:FluentIcon Icon="Cursor" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="Cursors" HorizontalAlignment="Center"/>
                             </StackPanel>
@@ -67,7 +68,7 @@
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
                                     <Border Classes="tabPill"/>
-                                    <ui:FASymbolIcon Symbol="Tag" FontSize="20"/>
+                                    <ic:FluentIcon Icon="Tag" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="Metadata" HorizontalAlignment="Center"/>
                             </StackPanel>
@@ -76,7 +77,7 @@
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
                                     <Border Classes="tabPill"/>
-                                    <ui:FAPathIcon Data="{StaticResource AppsIcon}" Width="20" Height="20"/>
+                                    <ic:FluentIcon Icon="Apps" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="App entry" HorizontalAlignment="Center"/>
                             </StackPanel>
@@ -85,7 +86,7 @@
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
                                     <Border Classes="tabPill"/>
-                                    <ui:FASymbolIcon Symbol="Settings" FontSize="20"/>
+                                    <ic:FluentIcon Icon="Settings" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="Settings" HorizontalAlignment="Center"/>
                             </StackPanel>

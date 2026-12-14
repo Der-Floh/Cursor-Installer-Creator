@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
              xmlns:data="using:Cursor_Installer_Creator.Data"
              xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
              xmlns:views="using:Cursor_Installer_Creator.Views"
@@ -29,7 +30,7 @@
                         <Rectangle Classes="tileOutline" StrokeDashArray="4,3"/>
                         <Grid Classes="importTileContent" ColumnDefinitions="Auto,*,Auto">
                             <Border Classes="pointerThumb importIcon">
-                                <ui:FASymbolIcon Symbol="Upload" FontSize="24"/>
+                                <ic:FluentIcon Icon="ArrowUpload" FontSize="24"/>
                             </Border>
                             <StackPanel Grid.Column="1" Classes="pointerText">
                                 <TextBlock Text="Import a scheme"/>

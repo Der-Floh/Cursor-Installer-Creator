@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia.Fluent"
         xmlns:views="using:Cursor_Installer_Creator.Views">
 
     <Style Selector=":is(Button), ComboBox, :is(ListBoxItem), MenuItem, ui|FAMenuFlyoutItem">
@@ -211,7 +212,7 @@
         <Setter Property="Width" Value="48"/>
         <Setter Property="Height" Value="48"/>
     </Style>
-    <Style Selector="Button.cardAction ui|FASymbolIcon">
+    <Style Selector="Button.cardAction ic|FluentIcon">
         <Setter Property="FontSize" Value="24"/>
     </Style>
     <Style Selector="views|CursorInstallerMainContainer.compact Border.pointerCard">
@@ -289,9 +290,8 @@
         <Setter Property="Width" Value="16"/>
         <Setter Property="Height" Value="16"/>
     </Style>
-    <Style Selector="ui|FAPathIcon.buttonIcon">
-        <Setter Property="Width" Value="16"/>
-        <Setter Property="Height" Value="16"/>
+    <Style Selector="ic|FluentIcon.buttonIcon">
+        <Setter Property="FontSize" Value="16"/>
     </Style>
 
 </Styles>

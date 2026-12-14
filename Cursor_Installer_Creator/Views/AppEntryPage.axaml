@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
              xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1232" d:DesignHeight="752"
              x:Class="Cursor_Installer_Creator.Views.AppEntryPage"
@@ -18,7 +19,7 @@
             <TextBlock Classes="sectionHeader" Text="Registration"/>
             <ui:FASettingsExpanderItem Classes="card" Content="Register as an app" Description="Adds the scheme to Settings › Apps with an Uninstall button">
                 <ui:FASettingsExpanderItem.IconSource>
-                    <ui:FAPathIconSource Data="{StaticResource AppsIcon}"/>
+                    <ic:FluentIconSource Icon="Apps"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch AutomationProperties.Name="Register as an app" IsChecked="{Binding Entry.IsEnabled}"/>
@@ -29,7 +30,7 @@
                 <TextBlock Classes="sectionHeader" Text="Details"/>
                 <ui:FASettingsExpanderItem Classes="card" Content="Name" Description="DisplayName, same as the scheme name">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Rename"/>
+                        <ic:FluentIconSource Icon="Rename"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <StackPanel Classes="settingsControl" Spacing="4">
@@ -40,7 +41,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Version" Description="DisplayVersion, same as the package version">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Tag"/>
+                        <ic:FluentIconSource Icon="Tag"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <StackPanel Classes="settingsControl" Spacing="4">
@@ -51,7 +52,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Publisher" Description="Publisher, same as the provider">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Contact"/>
+                        <ic:FluentIconSource Icon="Person"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <TextBox Classes="settingsControl" AutomationProperties.Name="Publisher" Text="{Binding Metadata.Provider}" PlaceholderText="{Binding Metadata.ProviderPlaceholder}"/>
@@ -59,7 +60,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Icon" Description="DisplayIcon, this pointer's file or the first replaced one">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Image"/>
+                        <ic:FluentIconSource Icon="Image"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <ComboBox Classes="settingsControl" AutomationProperties.Name="Icon" ItemsSource="{Binding IconPointers}" SelectedItem="{Binding IconPointer}">
@@ -73,7 +74,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="About link" Description="URLInfoAbout">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Globe"/>
+                        <ic:FluentIconSource Icon="Info"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <TextBox Classes="settingsControl" AutomationProperties.Name="About link" Text="{Binding Entry.InfoUrl}" PlaceholderText="https://"/>
@@ -81,7 +82,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Help link" Description="HelpLink">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Help"/>
+                        <ic:FluentIconSource Icon="QuestionCircle"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <TextBox Classes="settingsControl" AutomationProperties.Name="Help link" Text="{Binding Entry.HelpUrl}" PlaceholderText="https://"/>
@@ -89,7 +90,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Update link" Description="URLUpdateInfo">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Sync"/>
+                        <ic:FluentIconSource Icon="ArrowSync"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <TextBox Classes="settingsControl" AutomationProperties.Name="Update link" Text="{Binding Entry.UpdateInfoUrl}" PlaceholderText="https://"/>
@@ -97,7 +98,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Readme link" Description="Readme">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Page"/>
+                        <ic:FluentIconSource Icon="BookOpen"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <TextBox Classes="settingsControl" AutomationProperties.Name="Readme link" Text="{Binding Entry.ReadmeUrl}" PlaceholderText="https://"/>
@@ -105,7 +106,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Hide the Modify button" Description="NoModify">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Edit"/>
+                        <ic:FluentIconSource Icon="Edit"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <ToggleSwitch AutomationProperties.Name="Hide the Modify button" IsChecked="{Binding Entry.NoModify}"/>
@@ -113,7 +114,7 @@
                 </ui:FASettingsExpanderItem>
                 <ui:FASettingsExpanderItem Classes="card" Content="Hide the Repair button" Description="NoRepair">
                     <ui:FASettingsExpanderItem.IconSource>
-                        <ui:FASymbolIconSource Symbol="Repair"/>
+                        <ic:FluentIconSource Icon="Wrench"/>
                     </ui:FASettingsExpanderItem.IconSource>
                     <ui:FASettingsExpanderItem.Footer>
                         <ToggleSwitch AutomationProperties.Name="Hide the Repair button" IsChecked="{Binding Entry.NoRepair}"/>
