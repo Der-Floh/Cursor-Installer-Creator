@@ -66,7 +66,7 @@ internal sealed class ConfirmDialog
         switch (notification)
         {
             case ComCtl32.TdnCreated:
-                SchemeIcon.ShowOnWindow(window, _icon);
+                ProgramIcon.ShowOnWindow(window);
                 UpdateShield(window);
                 break;
             case ComCtl32.TdnRadioButtonClicked:

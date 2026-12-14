@@ -53,7 +53,7 @@ internal sealed class ProgressDialog
         switch (notification)
         {
             case ComCtl32.TdnCreated:
-                SchemeIcon.ShowOnWindow(window, _icon);
+                ProgramIcon.ShowOnWindow(window);
                 StartWork(window);
                 break;
             case ComCtl32.TdnTimer when _finished && _visibleTime.ElapsedMilliseconds >= MinimumVisibleMilliseconds:

@@ -46,11 +46,18 @@
                       SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PublishAot"
                       OutputItemType="SetupProgramExecutable" />
+    <ProjectReference Include="..\Cursor_Installer_Creator.Setup\Cursor_Installer_Creator.Setup.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PublishAot"
+                      AdditionalProperties="SetupRole=Uninstall"
+                      OutputItemType="UninstallerExecutable" />
   </ItemGroup>
 
   <Target Name="EmbedSetupProgram" AfterTargets="ResolveProjectReferences">
     <ItemGroup>
       <AvaloniaResource Include="@(SetupProgramExecutable)" Link="Resources\setup.exe" />
+      <AvaloniaResource Include="@(UninstallerExecutable)" Link="Resources\uninstall.exe" />
     </ItemGroup>
   </Target>
 </Project>

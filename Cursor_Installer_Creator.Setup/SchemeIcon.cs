@@ -21,13 +21,4 @@ internal static class SchemeIcon
         config.Flags |= ComCtl32.TdfUseHiconMain;
         config.MainIcon = icon;
     }
-
-    public static void ShowOnWindow(IntPtr window, IntPtr icon)
-    {
-        if (icon == IntPtr.Zero)
-            return;
-
-        User32.SendMessage(window, User32.WmSetIcon, (IntPtr)User32.IconBig, icon);
-        User32.SendMessage(window, User32.WmSetIcon, (IntPtr)User32.IconSmall, icon);
-    }
 }

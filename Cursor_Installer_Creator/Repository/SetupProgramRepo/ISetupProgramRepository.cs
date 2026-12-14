@@ -12,9 +12,9 @@ public interface ISetupProgramRepository
     ReadOnlyMemory<byte> GetSetupProgram();
 
     /// <summary>
-    /// Gets the setup program compressed in the SZDD format, to ship as the uninstaller of a package. Windows Setup
-    /// expands it into a new file on install, so the installed uninstaller never inherits the downloaded-from-the-internet
-    /// mark of a package and starts without a SmartScreen or security warning.
+    /// Gets the uninstaller, a build of the setup program with its own icon, compressed in the SZDD format, to ship with
+    /// a package. Windows Setup expands it into a new file on install, so the installed uninstaller never inherits the
+    /// downloaded-from-the-internet mark of a package and starts without a SmartScreen or security warning.
     /// </summary>
     ReadOnlyMemory<byte> GetCompressedUninstaller();
 }
