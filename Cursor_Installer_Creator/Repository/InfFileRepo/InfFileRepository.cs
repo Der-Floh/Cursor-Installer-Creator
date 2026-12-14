@@ -1,4 +1,5 @@
 ﻿using System.Buffers.Binary;
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 
@@ -88,10 +89,11 @@ public sealed class InfFileRepository : IInfFileRepository
         _logger.LogDebug("Added {Count} missing cursor entries", assignments.Count);
     }
 
-    public async Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, bool archive = false, CancellationToken cancellationToken = default)
+    public async Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, PreviewOptions preview, bool archive = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(infFile);
         ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(preview);
 
         if (string.IsNullOrWhiteSpace(infFile.SchemeName) || string.IsNullOrWhiteSpace(infFile.Provider))
             throw new InvalidOperationException("Package Name and Provider are required for export.");
@@ -100,12 +102,12 @@ public sealed class InfFileRepository : IInfFileRepository
 
         if (archive)
         {
-            await WriteInfPackageArchiveAsync(infFile, destination, cancellationToken);
+            await WriteInfPackageArchiveAsync(infFile, destination, preview, cancellationToken);
             return;
         }
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
-        await WriteFilesAsync(destination, await GetSharedPackageFilesAsync(cleanedInfFile, cancellationToken), cancellationToken);
+        await WriteFilesAsync(destination, await GetSharedPackageFilesAsync(cleanedInfFile, preview, cancellationToken), cancellationToken);
     }
 
     public async Task WriteInstallFilesAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
@@ -128,10 +130,11 @@ public sealed class InfFileRepository : IInfFileRepository
         }
     }
 
-    public async Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
+    public async Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, PreviewOptions preview, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(infFile);
         ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(preview);
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
@@ -141,7 +144,7 @@ public sealed class InfFileRepository : IInfFileRepository
 
         // ZipArchive writes synchronously, which the browser's file stream rejects, so the archive is built in memory first.
         await using var archive = new MemoryStream();
-        await WriteArchiveAsync(archive, await GetSharedPackageFilesAsync(cleanedInfFile, cancellationToken), cancellationToken);
+        await WriteArchiveAsync(archive, await GetSharedPackageFilesAsync(cleanedInfFile, preview, cancellationToken), cancellationToken);
         archive.Position = 0;
 
         await using var output = await zipStorageFile.OpenWriteAsync();
@@ -270,18 +273,36 @@ public sealed class InfFileRepository : IInfFileRepository
         yield return new PackageFile(variantFileName, SerializeInf(infFile.WithScope(otherScope)));
     }
 
-    private async Task<IReadOnlyList<PackageFile>> GetSharedPackageFilesAsync(InfFile infFile, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PackageFile>> GetSharedPackageFilesAsync(InfFile infFile, PreviewOptions preview, CancellationToken cancellationToken)
     {
         List<PackageFile> files = [.. GetInstallFiles(infFile)];
         if (infFile.HasCredits)
             files.Add(new PackageFile(Constants.CreditsFileName, CreateCreditsFile(infFile)));
 
-        var preview = await _schemePreviewService.CreatePreviewAsync(infFile, cancellationToken);
-        if (preview is not null)
-            files.Add(new PackageFile(Constants.PreviewFileName, preview));
+        if (preview.IsEnabled)
+            files.AddRange(await CreatePreviewFilesAsync(infFile, preview, cancellationToken));
 
         return files;
     }
+
+    private async Task<IEnumerable<PackageFile>> CreatePreviewFilesAsync(InfFile infFile, PreviewOptions preview, CancellationToken cancellationToken)
+    {
+        PreviewTheme[] themes = preview.Theme switch
+        {
+            PreviewThemeChoice.Light => [PreviewTheme.Light],
+            PreviewThemeChoice.Dark => [PreviewTheme.Dark],
+            PreviewThemeChoice.Both => [PreviewTheme.Light, PreviewTheme.Dark],
+            _ => throw new NotSupportedException($"Unsupported preview theme: {preview.Theme}"),
+        };
+
+        var previews = await _schemePreviewService.CreatePreviewsAsync(infFile, preview.PointerSize, themes, cancellationToken);
+        return previews.Select(image => new PackageFile(GetPreviewFileName(preview.Theme, image.Theme), image.Png));
+    }
+
+    private static string GetPreviewFileName(PreviewThemeChoice choice, PreviewTheme theme)
+        => choice == PreviewThemeChoice.Both
+            ? string.Format(CultureInfo.InvariantCulture, Constants.ThemedPreviewFileNameFormat, theme.ToString().ToLowerInvariant())
+            : Constants.PreviewFileName;
 
     private static byte[] CreateCreditsFile(InfFile infFile)
     {

@@ -23,6 +23,9 @@ public static class Constants
     public const string CurrentUserInfFileName = "install-currentuser.inf";
     public const string CreditsFileName = "credits.txt";
     public const string PreviewFileName = "preview.png";
+    public const string ThemedPreviewFileNameFormat = "preview-{0}.png";
+    public const int MinimumPreviewPointerSize = 16;
+    public const int MaximumPreviewPointerSize = 256;
     public const string QuietSwitch = "/quiet";
     public const string SetupProgramFileName = "setup.exe";
     public const string SetupFileSuffix = "-Setup";

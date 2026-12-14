@@ -28,6 +28,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
         new() { Display = "Dark", Value = AppTheme.Dark },
     ];
 
+    public IReadOnlyList<ComboChoice<PreviewThemeChoice>> PackagePreviewThemes { get; } =
+    [
+        new() { Display = "Light", Value = PreviewThemeChoice.Light },
+        new() { Display = "Dark", Value = PreviewThemeChoice.Dark },
+        new() { Display = "Both", Value = PreviewThemeChoice.Both },
+    ];
+
     public IReadOnlyList<ComboChoice<int>> UiScales { get; } =
     [
         new() { Display = "80%", Value = 80 },
@@ -55,6 +62,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial bool UseLargestPreviewSize { get; set; }
 
     [ObservableProperty]
+    public partial bool CreatePackagePreview { get; set; }
+
+    [ObservableProperty]
+    public partial ComboChoice<int>? PackagePreviewPointerSize { get; set; }
+
+    [ObservableProperty]
+    public partial ComboChoice<PreviewThemeChoice>? PackagePreviewTheme { get; set; }
+
+    [ObservableProperty]
     public partial ComboChoice<AppTheme>? Theme { get; set; }
 
     [ObservableProperty]
@@ -77,6 +93,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Provider = settings.Provider;
         PreviewSize = PreviewSizes.FirstOrDefault(choice => choice.Value == settings.PreviewSize) ?? PreviewSizes[0];
         UseLargestPreviewSize = settings.UseLargestPreviewSize;
+        CreatePackagePreview = settings.CreatePackagePreview;
+        PackagePreviewPointerSize = PreviewSizes.FirstOrDefault(choice => choice.Value == settings.PackagePreviewPointerSize)
+            ?? PreviewSizes.First(choice => choice.Value == AppSettings.DefaultPackagePreviewPointerSize);
+        PackagePreviewTheme = PackagePreviewThemes.FirstOrDefault(choice => choice.Value == settings.PackagePreviewTheme) ?? PackagePreviewThemes[0];
         Theme = Themes.FirstOrDefault(choice => choice.Value == settings.Theme) ?? Themes[0];
         UiScale = UiScales.FirstOrDefault(choice => choice.Value == settings.UiScalePercent)
             ?? UiScales.First(choice => choice.Value == AppSettings.DefaultUiScalePercent);
@@ -94,6 +114,21 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     partial void OnUseLargestPreviewSizeChanged(bool value)
         => _settingsService.Update(settings => settings with { UseLargestPreviewSize = value });
+
+    partial void OnCreatePackagePreviewChanged(bool value)
+        => _settingsService.Update(settings => settings with { CreatePackagePreview = value });
+
+    partial void OnPackagePreviewPointerSizeChanged(ComboChoice<int>? value)
+    {
+        if (value is not null)
+            _settingsService.Update(settings => settings with { PackagePreviewPointerSize = value.Value });
+    }
+
+    partial void OnPackagePreviewThemeChanged(ComboChoice<PreviewThemeChoice>? value)
+    {
+        if (value is not null)
+            _settingsService.Update(settings => settings with { PackagePreviewTheme = value.Value });
+    }
 
     partial void OnThemeChanged(ComboChoice<AppTheme>? value)
     {

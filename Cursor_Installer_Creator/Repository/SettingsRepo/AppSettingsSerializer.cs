@@ -13,6 +13,9 @@ public static class AppSettingsSerializer
     private const string ThemeKey = "theme";
     private const string UiScaleKey = "uiScalePercent";
     private const string CheckForUpdatesOnStartupKey = "checkForUpdatesOnStartup";
+    private const string CreatePackagePreviewKey = "createPackagePreview";
+    private const string PackagePreviewPointerSizeKey = "packagePreviewPointerSize";
+    private const string PackagePreviewThemeKey = "packagePreviewTheme";
     private const string WindowKey = "window";
     private const string WindowWidthKey = "width";
     private const string WindowHeightKey = "height";
@@ -32,6 +35,9 @@ public static class AppSettingsSerializer
             writer.WriteString(ThemeKey, settings.Theme.ToString());
             writer.WriteNumber(UiScaleKey, settings.UiScalePercent);
             writer.WriteBoolean(CheckForUpdatesOnStartupKey, settings.CheckForUpdatesOnStartup);
+            writer.WriteBoolean(CreatePackagePreviewKey, settings.CreatePackagePreview);
+            writer.WriteNumber(PackagePreviewPointerSizeKey, settings.PackagePreviewPointerSize);
+            writer.WriteString(PackagePreviewThemeKey, settings.PackagePreviewTheme.ToString());
             if (settings.WindowSize is { } windowSize)
                 WriteWindowSize(writer, windowSize);
             writer.WriteEndObject();
@@ -53,11 +59,18 @@ public static class AppSettingsSerializer
         return new AppSettings
         {
             Provider = TryGetString(root, ProviderKey) ?? defaults.Provider,
-            PreviewSize = root.TryGetProperty(PreviewSizeKey, out var size) && size.TryGetInt32(out var sizeValue) ? sizeValue : defaults.PreviewSize,
+            PreviewSize = TryGetInt32(root, PreviewSizeKey) ?? defaults.PreviewSize,
             UseLargestPreviewSize = TryGetBoolean(root, UseLargestPreviewSizeKey) ?? defaults.UseLargestPreviewSize,
             Theme = Enum.TryParse<AppTheme>(TryGetString(root, ThemeKey), ignoreCase: true, out var theme) ? theme : defaults.Theme,
-            UiScalePercent = root.TryGetProperty(UiScaleKey, out var scale) && scale.TryGetInt32(out var scaleValue) ? scaleValue : defaults.UiScalePercent,
+            UiScalePercent = TryGetInt32(root, UiScaleKey) ?? defaults.UiScalePercent,
             CheckForUpdatesOnStartup = TryGetBoolean(root, CheckForUpdatesOnStartupKey) ?? defaults.CheckForUpdatesOnStartup,
+            CreatePackagePreview = TryGetBoolean(root, CreatePackagePreviewKey) ?? defaults.CreatePackagePreview,
+            PackagePreviewPointerSize = TryGetInt32(root, PackagePreviewPointerSizeKey) is int pointerSize and >= Constants.MinimumPreviewPointerSize and <= Constants.MaximumPreviewPointerSize
+                ? pointerSize
+                : defaults.PackagePreviewPointerSize,
+            PackagePreviewTheme = Enum.TryParse<PreviewThemeChoice>(TryGetString(root, PackagePreviewThemeKey), ignoreCase: true, out var previewTheme) && Enum.IsDefined(previewTheme)
+                ? previewTheme
+                : defaults.PackagePreviewTheme,
             WindowSize = TryGetWindowSize(root),
         };
     }
@@ -84,6 +97,11 @@ public static class AppSettingsSerializer
     private static string? TryGetString(JsonElement root, string key)
         => root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
+            : null;
+
+    private static int? TryGetInt32(JsonElement element, string key)
+        => element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
             : null;
 
     private static bool? TryGetBoolean(JsonElement element, string key)

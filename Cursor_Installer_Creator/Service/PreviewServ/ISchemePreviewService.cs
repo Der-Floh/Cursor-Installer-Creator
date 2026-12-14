@@ -4,5 +4,5 @@ namespace Cursor_Installer_Creator.Service.PreviewServ;
 
 public interface ISchemePreviewService
 {
-    Task<byte[]?> CreatePreviewAsync(InfFile infFile, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SchemePreview>> CreatePreviewsAsync(InfFile infFile, int pointerSize, IReadOnlyCollection<PreviewTheme> themes, CancellationToken cancellationToken = default);
 }

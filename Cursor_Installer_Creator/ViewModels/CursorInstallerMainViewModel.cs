@@ -39,6 +39,7 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
     private readonly IInfService _infService;
     private readonly IStorageService _storageService;
     private readonly INotificationService _notificationService;
+    private readonly ISettingsService _settingsService;
     private readonly IUpdateService _updateService;
 
     private CancellationTokenSource? _installCts;
@@ -49,6 +50,7 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
         _infService = infService;
         _storageService = storageService;
         _notificationService = notificationService;
+        _settingsService = settingsService;
         _updateService = updateService;
         CursorListViewModel = cursorListViewModel;
         Metadata = metadata;
@@ -114,10 +116,10 @@ public sealed partial class CursorInstallerMainViewModel : ViewModelBase
             switch (packageType)
             {
                 case CursorPackageExportTypes.Folder:
-                    await _infFileRepository.WriteInfPackageAsync(package, folder);
+                    await _infFileRepository.WriteInfPackageAsync(package, folder, _settingsService.Current.PackagePreview);
                     break;
                 case CursorPackageExportTypes.Zip:
-                    await _infFileRepository.WriteInfPackageAsync(package, folder, archive: true);
+                    await _infFileRepository.WriteInfPackageAsync(package, folder, _settingsService.Current.PackagePreview, archive: true);
                     break;
                 case CursorPackageExportTypes.Installer:
                     await _infFileRepository.WriteInfPackageInstallerAsync(package, folder);

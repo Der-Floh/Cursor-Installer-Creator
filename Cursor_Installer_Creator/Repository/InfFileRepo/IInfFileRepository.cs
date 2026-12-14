@@ -10,9 +10,9 @@ public interface IInfFileRepository
     Task<InfFile?> GetInfFileFromBytesAsync(byte[] data, CancellationToken cancellationToken = default);
     Task<InfFile?> GetInfFileFromTextAsync(string data, CancellationToken cancellationToken = default);
     Task AddMissingCursorEntriesAsync(InfFile infFile);
-    Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, bool archive = false, CancellationToken cancellationToken = default);
+    Task WriteInfPackageAsync(InfFile infFile, IStorageFolder destination, PreviewOptions preview, bool archive = false, CancellationToken cancellationToken = default);
     Task WriteInstallFilesAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
-    Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
+    Task WriteInfPackageArchiveAsync(InfFile infFile, IStorageFolder destination, PreviewOptions preview, CancellationToken cancellationToken = default);
     Task WriteInfPackageInstallerAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
     Task WriteInfPackageSetupAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default);
 }
