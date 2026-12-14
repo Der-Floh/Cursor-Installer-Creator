@@ -226,17 +226,17 @@ public sealed partial class CursorListViewModel : ViewModelBase
     {
         IsLoading = true;
         var cursors = await _cursorRepository.GetCurrWindowsCursorsAsync();
-        await LoadCursorsAsync(cursors);
+        await LoadCursorsAsync(cursors, _cursorRepository.GetCurrWindowsSchemeName());
     }
 
     private async Task LoadCursorsAsync()
     {
         IsLoading = true;
         var cursors = await _cursorRepository.GetDefaultCursorsAsync();
-        await LoadCursorsAsync(cursors);
+        await LoadCursorsAsync(cursors, schemeName: null);
     }
 
-    private async Task LoadCursorsAsync(IEnumerable<ICursor> cursors)
+    private async Task LoadCursorsAsync(IEnumerable<ICursor> cursors, string? schemeName)
     {
         var filled = await _cursorRepository.AddMissingCursorsAsync(cursors);
         var entries = filled
@@ -245,8 +245,9 @@ public sealed partial class CursorListViewModel : ViewModelBase
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            CurrentInfFile.Cursors.Clear();
-            CurrentInfFile.Cursors.AddRange(entries);
+            var infFile = new InfFile { SchemeName = schemeName };
+            infFile.Cursors.AddRange(entries);
+            CurrentInfFile = infFile;
             IsLoading = false;
         });
     }

@@ -19,4 +19,7 @@ public interface ICursorRepository
 
     [SupportedOSPlatform("windows")]
     Task<ICursor?> GetCurrWindowsCursorAsync(CursorAssignment assignment, bool fallbackToDefault = false);
+
+    [SupportedOSPlatform("windows")]
+    string? GetCurrWindowsSchemeName();
 }
