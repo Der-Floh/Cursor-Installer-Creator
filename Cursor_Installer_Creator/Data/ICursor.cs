@@ -10,5 +10,6 @@ public interface ICursor
     CursorAssignment? Assignment { get; set; }
 
     Task<CursorAnimationFrame[]> GetCursorFramesAsync(int targetSize = 0, CancellationToken cancellationToken = default);
+    Task<CursorAnimationFrame[]> GetScreenFramesAsync(int screenPixels, CancellationToken cancellationToken = default);
     Task<int> GetLargestImageSizeAsync(CancellationToken cancellationToken = default);
 }

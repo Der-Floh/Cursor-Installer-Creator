@@ -30,6 +30,8 @@ public abstract partial class CursorBase : ObservableObject, ICursor
 
     public abstract Task<CursorAnimationFrame[]> GetCursorFramesAsync(int targetSize = 0, CancellationToken cancellationToken = default);
 
+    public abstract Task<CursorAnimationFrame[]> GetScreenFramesAsync(int screenPixels, CancellationToken cancellationToken = default);
+
     public abstract Task<int> GetLargestImageSizeAsync(CancellationToken cancellationToken = default);
 
     public override string ToString()

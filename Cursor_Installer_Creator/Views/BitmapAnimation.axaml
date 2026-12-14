@@ -6,6 +6,6 @@
              x:Class="Cursor_Installer_Creator.Views.BitmapAnimation"
              x:Name="Root">
 
-    <Image Name="AnimationImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <Image Name="AnimationImage" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" UseLayoutRounding="False" />
 
 </UserControl>

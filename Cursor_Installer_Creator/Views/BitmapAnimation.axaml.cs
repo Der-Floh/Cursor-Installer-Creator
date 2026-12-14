@@ -29,23 +29,27 @@ public sealed partial class BitmapAnimation : UserControl
     private readonly Stopwatch _stopwatch = new();
     private TimeSpan _nextFrameAt;
     private CursorAnimationFrame[] _frames = [];
+    private CursorAnimationFrame? _shownFrame;
     private int _frameIndex;
     private CancellationTokenSource? _loadCts;
     private int _loadGeneration;
     private ICursor? _loadedForCursor;
-    private int _loadedForSize;
+    private int _loadedForPixels;
+    private ScreenSize _screenSize;
     private readonly TranslateTransform _imageTransform = new();
 
     public BitmapAnimation()
     {
         InitializeComponent();
 
-        RenderOptions.SetBitmapInterpolationMode(AnimationImage, BitmapInterpolationMode.LowQuality);
         AnimationImage.RenderTransform = _imageTransform;
+        LayoutUpdated += OnLayoutUpdated;
 
         _timer = new DispatcherTimer();
         _timer.Tick += Timer_Tick;
     }
+
+    public bool ApplyHotspotOffset { get; set; }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -70,8 +74,21 @@ public sealed partial class BitmapAnimation : UserControl
         StopAnimation();
         CancelLoad();
         _loadGeneration++;
-        _loadedForSize = 0;
+        _loadedForPixels = 0;
         // Keep _frames alive - if the same ICursor is reattached we can skip re-decoding.
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        var screenSize = MeasureScreenSize();
+        if (screenSize.Pixels != _screenSize.Pixels && ICursor is not null)
+        {
+            StartReload();
+            return;
+        }
+
+        _screenSize = screenSize;
+        PlaceImage();
     }
 
     private async void StartReload()
@@ -90,9 +107,10 @@ public sealed partial class BitmapAnimation : UserControl
     public async Task ReloadAsync()
     {
         var cursor = ICursor;
-        var targetSize = (int)Math.Max(0, double.IsNaN(Width) ? 0 : Width);
+        _screenSize = MeasureScreenSize();
+        var screenPixels = _screenSize.Pixels;
 
-        if (cursor is not null && cursor == _loadedForCursor && targetSize == _loadedForSize && _frames.Length > 0)
+        if (cursor is not null && cursor == _loadedForCursor && screenPixels == _loadedForPixels && _frames.Length > 0)
         {
             StopAnimation();
             _frameIndex = 0;
@@ -116,7 +134,7 @@ public sealed partial class BitmapAnimation : UserControl
         CursorAnimationFrame[] decoded;
         try
         {
-            decoded = await cursor.GetCursorFramesAsync(targetSize, cts.Token);
+            decoded = await cursor.GetScreenFramesAsync(screenPixels, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -137,13 +155,13 @@ public sealed partial class BitmapAnimation : UserControl
         var previous = _frames;
         _frames = usable;
         _loadedForCursor = cursor;
-        _loadedForSize = targetSize;
+        _loadedForPixels = screenPixels;
         _frameIndex = 0;
 
         if (usable.Length == 0)
-            ShowFrameDirect(null);
+            ShowFrame(null);
         else if (cursor.Type != CursorType.ani)
-            ShowFrameDirect(usable[0].Frame); // Non-ANI cursors are treated as static images.
+            ShowFrame(usable[0]); // Non-ANI cursors are treated as static images.
         else
             RestartAnimation();
 
@@ -165,39 +183,71 @@ public sealed partial class BitmapAnimation : UserControl
         }
         while (_nextFrameAt <= elapsed);
 
-        ShowFrameDirect(_frames[_frameIndex].Frame);
+        ShowFrame(_frames[_frameIndex]);
         ScheduleNextFrame();
     }
 
-    public bool ApplyHotspotOffset { get; set; }
-
-    private void ShowFrameDirect(Bitmap? bitmap)
+    private void ShowFrame(CursorAnimationFrame? frame)
     {
-        if (ApplyHotspotOffset && _frameIndex >= 0 && _frameIndex < _frames.Length && bitmap is not null)
+        _shownFrame = frame;
+        PlaceImage();
+        AnimationImage.Source = frame?.Frame;
+    }
+
+    private void PlaceImage()
+    {
+        if (_shownFrame is not { } frame || _screenSize.Pixels <= 0)
         {
-            var scale = CalculateUniformScale(bitmap);
-            _imageTransform.X = -_frames[_frameIndex].HotspotX * scale;
-            _imageTransform.Y = -_frames[_frameIndex].HotspotY * scale;
-        }
-        else
-        {
+            AnimationImage.Width = double.NaN;
+            AnimationImage.Height = double.NaN;
             _imageTransform.X = 0;
             _imageTransform.Y = 0;
+            return;
         }
 
-        AnimationImage.Source = bitmap;
+        var pixelSize = frame.Frame.PixelSize;
+        var imagePixels = Math.Max(pixelSize.Width, pixelSize.Height);
+        var drawnPixels = CursorImageScaling.GetDrawnSize(imagePixels, _screenSize.Pixels);
+        var unitsPerImagePixel = (double)drawnPixels / imagePixels / _screenSize.Scale;
+        var imageSize = new Size(pixelSize.Width * unitsPerImagePixel, pixelSize.Height * unitsPerImagePixel);
+
+        AnimationImage.Width = imageSize.Width;
+        AnimationImage.Height = imageSize.Height;
+        RenderOptions.SetBitmapInterpolationMode(AnimationImage, imagePixels > _screenSize.Pixels ? BitmapInterpolationMode.HighQuality : BitmapInterpolationMode.None);
+
+        var offset = ApplyHotspotOffset
+            ? new Vector(-frame.HotspotX * unitsPerImagePixel, -frame.HotspotY * unitsPerImagePixel)
+            : SnapToScreenPixels(new Vector((Width - imageSize.Width) / 2, (GetBoxHeight() - imageSize.Height) / 2));
+        _imageTransform.X = offset.X;
+        _imageTransform.Y = offset.Y;
     }
 
-    private double CalculateUniformScale(Bitmap bitmap)
+    private Vector SnapToScreenPixels(Vector offset)
     {
-        var scaleX = bitmap.PixelSize.Width > 0 ? Width / bitmap.PixelSize.Width : 1;
-        var scaleY = bitmap.PixelSize.Height > 0 ? Height / bitmap.PixelSize.Height : 1;
-        return Math.Min(scaleX, scaleY);
+        if (TopLevel.GetTopLevel(this) is not { } topLevel || this.TranslatePoint(default, topLevel) is not { } origin)
+            return offset;
+
+        var x = origin.X * topLevel.RenderScaling + offset.X * _screenSize.Scale;
+        var y = origin.Y * topLevel.RenderScaling + offset.Y * _screenSize.Scale;
+        return new Vector(offset.X + (Math.Round(x) - x) / _screenSize.Scale, offset.Y + (Math.Round(y) - y) / _screenSize.Scale);
     }
+
+    private ScreenSize MeasureScreenSize()
+    {
+        if (double.IsNaN(Width) || Width <= 0 || TopLevel.GetTopLevel(this) is not { } topLevel)
+            return default;
+
+        var scale = this.GetVisualAncestors()
+            .OfType<LayoutTransformControl>()
+            .Aggregate(topLevel.RenderScaling, (total, host) => total * (host.LayoutTransform?.Value.M11 ?? 1));
+        return new ScreenSize((int)Math.Round(Width * scale), scale);
+    }
+
+    private double GetBoxHeight() => double.IsNaN(Height) ? Width : Height;
 
     private void RestartAnimation()
     {
-        ShowFrameDirect(_frames.Length > 0 ? _frames[0].Frame : null);
+        ShowFrame(_frames.Length > 0 ? _frames[0] : null);
 
         if (_frames.Length > 1)
         {
@@ -247,7 +297,7 @@ public sealed partial class BitmapAnimation : UserControl
         _loadedForCursor = null;
         _frameIndex = 0;
 
-        ShowFrameDirect(null);
+        ShowFrame(null);
         DisposeAll(frames);
     }
 
@@ -258,4 +308,6 @@ public sealed partial class BitmapAnimation : UserControl
             frame.Dispose();
         }
     }
+
+    private readonly record struct ScreenSize(int Pixels, double Scale);
 }

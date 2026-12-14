@@ -9,7 +9,21 @@ public sealed class ACursor : CursorBase
 {
     public ACursor(byte[] cursorBytes, CursorType type, CursorAssignment? assignment = null, string? fileName = null) : base(cursorBytes, type, assignment, fileName) { }
 
-    public override async Task<CursorAnimationFrame[]> GetCursorFramesAsync(int targetSize = 0, CancellationToken cancellationToken = default)
+    public override Task<CursorAnimationFrame[]> GetCursorFramesAsync(int targetSize = 0, CancellationToken cancellationToken = default)
+        => DecodeFramesAsync(aniData => SelectBestAnimationIndex(aniData, targetSize), cancellationToken);
+
+    public override Task<CursorAnimationFrame[]> GetScreenFramesAsync(int screenPixels, CancellationToken cancellationToken = default)
+        => DecodeFramesAsync(aniData => SelectScreenAnimationIndex(aniData, screenPixels), cancellationToken);
+
+    public override async Task<int> GetLargestImageSizeAsync(CancellationToken cancellationToken = default)
+    {
+        var aniReader = new AniReader();
+        var aniDatas = await Task.Run(() => aniReader.Read(CursorBytes), cancellationToken);
+        var aniData = aniDatas?.FirstOrDefault();
+        return aniData?.Animations.Select(animation => Math.Max(animation.Width, animation.Height)).DefaultIfEmpty().Max() ?? 0;
+    }
+
+    private async Task<CursorAnimationFrame[]> DecodeFramesAsync(Func<AniData, int> selectAnimationIndex, CancellationToken cancellationToken)
     {
         var frames = new List<CursorAnimationFrame>();
         var aniReader = new AniReader();
@@ -21,7 +35,7 @@ public sealed class ACursor : CursorBase
         if (aniData is null)
             return [];
 
-        var index = SelectBestAnimationIndex(aniData, targetSize);
+        var index = selectAnimationIndex(aniData);
 
         var hotspots = aniData.Animations[index].FrameHotspots.ToArray();
         var allHotspotXSame = hotspots.All(item => item.HotspotX == hotspots[0].HotspotX);
@@ -66,14 +80,6 @@ public sealed class ACursor : CursorBase
         return [.. frames];
     }
 
-    public override async Task<int> GetLargestImageSizeAsync(CancellationToken cancellationToken = default)
-    {
-        var aniReader = new AniReader();
-        var aniDatas = await Task.Run(() => aniReader.Read(CursorBytes), cancellationToken);
-        var aniData = aniDatas?.FirstOrDefault();
-        return aniData?.Animations.Select(animation => Math.Max(animation.Width, animation.Height)).DefaultIfEmpty().Max() ?? 0;
-    }
-
     private static int SelectBestAnimationIndex(AniData aniData, int targetSize)
     {
         if (targetSize <= 0)
@@ -91,5 +97,19 @@ public sealed class ACursor : CursorBase
             .OrderBy(x => x.a.Width * x.a.Height)
             .ThenByDescending(x => x.a.BitCount)
             .First().i;
+    }
+
+    private static int SelectScreenAnimationIndex(AniData aniData, int screenPixels)
+    {
+        if (screenPixels <= 0)
+            return aniData.PreferredAnimationIndex();
+
+        var animations = aniData.Animations
+            .Select((animation, index) => (Size: Math.Max(animation.Width, animation.Height), animation.BitCount, Index: index))
+            .ToArray();
+        var size = CursorImageScaling.PickImageSize(animations.Select(animation => animation.Size), screenPixels);
+        return size is null
+            ? aniData.PreferredAnimationIndex()
+            : animations.Where(animation => animation.Size == size).MaxBy(animation => animation.BitCount).Index;
     }
 }
