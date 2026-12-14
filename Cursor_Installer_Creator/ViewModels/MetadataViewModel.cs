@@ -38,9 +38,21 @@ public sealed partial class MetadataViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InstallsForAllUsers))]
+    [NotifyPropertyChangedFor(nameof(InstallToolTip))]
     public partial ComboChoice<InstallScopeChoice>? Scope { get; set; }
 
     public bool InstallsForAllUsers => Scope?.Value == InstallScopeChoice.AllUsers;
+
+    public string InstallToolTip
+    {
+        get
+        {
+            var audience = InstallsForAllUsers ? "all users" : "your user account";
+            var effect = SwitchToScheme ? "applies the scheme" : "adds the scheme to Mouse settings";
+            var approval = InstallsForAllUsers ? " Windows asks for administrator approval." : string.Empty;
+            return $"Installs the pointers for {audience} and {effect}.{approval}";
+        }
+    }
 
     [ObservableProperty]
     public partial string? DriverVersion { get; set; }
@@ -96,7 +108,11 @@ public sealed partial class MetadataViewModel : ViewModelBase
     public bool SwitchToScheme
     {
         get => InfFile.SwitchToScheme;
-        set => SetProperty(InfFile.SwitchToScheme, value, InfFile, static (file, enabled) => file.SwitchToScheme = enabled);
+        set
+        {
+            if (SetProperty(InfFile.SwitchToScheme, value, InfFile, static (file, enabled) => file.SwitchToScheme = enabled))
+                OnPropertyChanged(nameof(InstallToolTip));
+        }
     }
 
     private readonly CursorListViewModel _cursorListViewModel;
@@ -182,6 +198,7 @@ public sealed partial class MetadataViewModel : ViewModelBase
         OnPropertyChanged(nameof(Artist));
         OnPropertyChanged(nameof(License));
         OnPropertyChanged(nameof(SwitchToScheme));
+        OnPropertyChanged(nameof(InstallToolTip));
         Signature = Signatures.First(choice => choice.Value == InfFile.Signature);
         Scope = Scopes.First(choice => choice.Value == GetScopeChoice(InfFile));
         DriverVersion = InfFile.DriverVer?.ToString();

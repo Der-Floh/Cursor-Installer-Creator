@@ -6,16 +6,9 @@
              xmlns:data="using:Cursor_Installer_Creator.Data"
              xmlns:vm="using:Cursor_Installer_Creator.ViewModels"
              xmlns:views="using:Cursor_Installer_Creator.Views"
-             xmlns:converters="using:Cursor_Installer_Creator.Views.Converters"
              mc:Ignorable="d" d:DesignWidth="1232" d:DesignHeight="752"
              x:Class="Cursor_Installer_Creator.Views.CursorsPage"
              x:DataType="vm:CursorInstallerMainViewModel">
-
-    <UserControl.Resources>
-        <converters:BoolToTextConverter x:Key="InstallToolTipConverter"
-                                        TrueText="Installs the pointers for all users and applies the scheme. Windows asks for administrator approval."
-                                        FalseText="Installs the pointers for your user account and applies the scheme."/>
-    </UserControl.Resources>
 
     <Grid RowDefinitions="*,Auto">
         <ScrollViewer>
@@ -53,7 +46,7 @@
 
                 <Button Grid.Column="1" Margin="0,0,8,0"
                         Command="{Binding InstallCursorCommand}" IsVisible="{Binding CanInstall}"
-                        ToolTip.Tip="{Binding Metadata.InstallsForAllUsers, Converter={StaticResource InstallToolTipConverter}}">
+                        ToolTip.Tip="{Binding Metadata.InstallToolTip}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FAProgressRing Classes="buttonRing" IsIndeterminate="True" IsVisible="{Binding InstallingCursor}"/>
                         <Panel IsVisible="{Binding !InstallingCursor}">
