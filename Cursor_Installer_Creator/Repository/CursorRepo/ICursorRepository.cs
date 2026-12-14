@@ -21,5 +21,5 @@ public interface ICursorRepository
     Task<ICursor?> GetCurrWindowsCursorAsync(CursorAssignment assignment, bool fallbackToDefault = false);
 
     [SupportedOSPlatform("windows")]
-    string? GetCurrWindowsSchemeName();
+    ActivePointerScheme? GetCurrWindowsScheme();
 }

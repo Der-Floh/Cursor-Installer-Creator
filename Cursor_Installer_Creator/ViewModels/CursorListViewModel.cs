@@ -226,17 +226,27 @@ public sealed partial class CursorListViewModel : ViewModelBase
     {
         IsLoading = true;
         var cursors = await _cursorRepository.GetCurrWindowsCursorsAsync();
-        await LoadCursorsAsync(cursors, _cursorRepository.GetCurrWindowsSchemeName());
+        await LoadCursorsAsync(cursors, await GetActiveSchemeDetailsAsync());
+    }
+
+    [SupportedOSPlatform("windows")]
+    private async Task<InfFile> GetActiveSchemeDetailsAsync()
+    {
+        if (_cursorRepository.GetCurrWindowsScheme() is not { } scheme)
+            return new InfFile();
+
+        var installedInfFile = scheme.Folder is null ? null : await _infFileRepository.FindInstalledInfFileAsync(scheme.Folder, scheme.Name);
+        return installedInfFile?.CloneMetadata() ?? new InfFile { SchemeName = scheme.Name };
     }
 
     private async Task LoadCursorsAsync()
     {
         IsLoading = true;
         var cursors = await _cursorRepository.GetDefaultCursorsAsync();
-        await LoadCursorsAsync(cursors, schemeName: null);
+        await LoadCursorsAsync(cursors, new InfFile());
     }
 
-    private async Task LoadCursorsAsync(IEnumerable<ICursor> cursors, string? schemeName)
+    private async Task LoadCursorsAsync(IEnumerable<ICursor> cursors, InfFile infFile)
     {
         var filled = await _cursorRepository.AddMissingCursorsAsync(cursors);
         var entries = filled
@@ -245,7 +255,6 @@ public sealed partial class CursorListViewModel : ViewModelBase
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var infFile = new InfFile { SchemeName = schemeName };
             infFile.Cursors.AddRange(entries);
             CurrentInfFile = infFile;
             IsLoading = false;

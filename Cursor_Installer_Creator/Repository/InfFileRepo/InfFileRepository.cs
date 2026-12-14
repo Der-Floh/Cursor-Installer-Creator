@@ -76,6 +76,47 @@ public sealed class InfFileRepository : IInfFileRepository
         return infFile;
     }
 
+    public async Task<InfFile?> FindInstalledInfFileAsync(string folder, string schemeName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(schemeName);
+
+        foreach (var path in ListInfFiles(folder))
+        {
+            try
+            {
+                await using var stream = File.OpenRead(path);
+                var infFile = await _infParserService.ParseAsync(stream, cancellationToken);
+                if (string.Equals(infFile.SchemeName?.Trim(), schemeName.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("Loaded the details of {SchemeName} from {Path}", schemeName, path);
+                    return infFile;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                _logger.LogWarning(ex, "Skipping {Path} while looking for the details of {SchemeName}", path, schemeName);
+            }
+        }
+
+        return null;
+    }
+
+    private IEnumerable<string> ListInfFiles(string folder)
+    {
+        try
+        {
+            return [.. Directory.EnumerateFiles(folder, "*" + Constants.InfFileExtension)
+                .OrderBy(path => !string.Equals(Path.GetFileName(path), Constants.DefaultInstallerFileName, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(path => path, StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Couldn't look for .inf files in {Folder}", folder);
+            return [];
+        }
+    }
+
     public async Task AddMissingCursorEntriesAsync(InfFile infFile)
     {
         var assignments = _cursorAssignmentRepository.GetAllAssignments().ToList();

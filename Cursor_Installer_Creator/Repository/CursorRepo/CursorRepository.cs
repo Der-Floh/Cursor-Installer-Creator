@@ -146,7 +146,7 @@ public sealed class CursorRepository : ICursorRepository
     }
 
     [SupportedOSPlatform("windows")]
-    public string? GetCurrWindowsSchemeName()
+    public ActivePointerScheme? GetCurrWindowsScheme()
     {
         using var key = Registry.CurrentUser.OpenSubKey(WindowsCursorRegistryPath, writable: false);
         if (key is null)
@@ -156,20 +156,25 @@ public sealed class CursorRepository : ICursorRepository
             .Where(valueName => _cursorAssignmentRepository.GetAssignmentFromName(valueName, CursorAssignmentType.WindowsReg) is not null)
             .Select(valueName => key.GetValue(valueName) as string)
             .OfType<string>();
-        var schemeName = PickCustomSchemeName(key.GetValue(null) as string, key.GetValue(SchemeSourceValueName) as int?, pointerPaths, WindowsCursorFolderPath);
-        _logger.LogDebug("Active pointer scheme name: {SchemeName}", schemeName ?? "(none)");
-        return schemeName;
+        var scheme = FindCustomScheme(key.GetValue(null) as string, key.GetValue(SchemeSourceValueName) as int?, pointerPaths, WindowsCursorFolderPath);
+        _logger.LogDebug("Active pointer scheme: {Scheme}", (object?)scheme ?? "(none)");
+        return scheme;
     }
 
-    private static string? PickCustomSchemeName(string? schemeName, int? schemeSource, IEnumerable<string> pointerPaths, string windowsCursorFolder)
+    private static ActivePointerScheme? FindCustomScheme(string? schemeName, int? schemeSource, IEnumerable<string> pointerPaths, string windowsCursorFolder)
     {
         if (string.IsNullOrWhiteSpace(schemeName) || schemeSource == UnsavedSchemeSource)
             return null;
 
-        var usesOnlyWindowsPointers = pointerPaths
+        var folders = pointerPaths
             .Where(path => !string.IsNullOrWhiteSpace(path))
-            .All(path => string.Equals(Path.GetDirectoryName(path)?.TrimEnd('\\'), windowsCursorFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-        return usesOnlyWindowsPointers ? null : schemeName.Trim();
+            .Select(path => Path.GetDirectoryName(path)?.TrimEnd('\\') ?? string.Empty)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (folders.All(folder => string.Equals(folder, windowsCursorFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)))
+            return null;
+
+        return new ActivePointerScheme(schemeName.Trim(), folders.Count == 1 ? folders[0] : null);
     }
 
     private void LogUnknownRegistryValue(string valueName, string? registryPath)
