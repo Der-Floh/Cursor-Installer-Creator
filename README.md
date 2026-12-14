@@ -41,7 +41,7 @@ The **Metadata** page sets who the scheme is installed for, whether Windows swit
 
 | Package | How it installs |
 | ------- | --------------- |
-| Folder or .zip archive | Right-click `install.inf` and choose **Install** (on Windows 11 under **Show more options**). Windows asks for administrator approval for this, even for current-user schemes. Also contains a preview image of all pointers (`preview.png`, or `preview-light.png` and `preview-dark.png`; set up or turned off in Settings), and `credits.txt` when an artist or license is set. |
+| Folder or .zip archive | Both are named after the scheme: the folder export creates a new folder in the place you pick. Right-click `install.inf` and choose **Install** (on Windows 11 under **Show more options**). Windows asks for administrator approval for this, even for current-user schemes. Also contains a preview image of all pointers (`preview.png`, or `preview-light.png` and `preview-dark.png`; set up or turned off in Settings), and `credits.txt` when an artist or license is set. |
 | Installer (.bat) | Run `<Scheme>-Setup.bat`. It unpacks the files and installs `install.inf`, asking for administrator approval only for all-users schemes. |
 | Setup program (.exe) | Run `<Scheme>-Setup.exe`. It shows the description and credits, asks who to install for when the scheme uses **Ask during setup**, and asks for administrator approval only for all users. |
 

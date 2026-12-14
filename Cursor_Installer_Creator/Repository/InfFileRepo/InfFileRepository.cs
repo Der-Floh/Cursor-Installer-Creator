@@ -24,6 +24,7 @@ public sealed class InfFileRepository : IInfFileRepository
     private static readonly UTF8Encoding _utf8WithBom = new(encoderShouldEmitUTF8Identifier: true);
     // Windows Setup reads an .inf without a byte order mark as ANSI and refuses one that starts with a UTF-8 byte order mark.
     private static readonly UnicodeEncoding _infEncoding = new(bigEndian: false, byteOrderMark: true);
+    private static readonly char[] _invalidFileNameCharacters = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
     private readonly IInfParserService _infParserService;
     private readonly ICursorAssignmentRepository _cursorAssignmentRepository;
@@ -107,7 +108,10 @@ public sealed class InfFileRepository : IInfFileRepository
         }
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
-        await WriteFilesAsync(destination, await GetSharedPackageFilesAsync(cleanedInfFile, preview, cancellationToken), cancellationToken);
+        var packageFolderName = ToFileName(cleanedInfFile.SchemeName);
+        var packageFolder = await destination.CreateFolderAsync(packageFolderName)
+            ?? throw new InvalidOperationException($"Could not create the folder '{packageFolderName}'.");
+        await WriteFilesAsync(packageFolder, await GetSharedPackageFilesAsync(cleanedInfFile, preview, cancellationToken), cancellationToken);
     }
 
     public async Task WriteInstallFilesAsync(InfFile infFile, IStorageFolder destination, CancellationToken cancellationToken = default)
@@ -138,8 +142,7 @@ public sealed class InfFileRepository : IInfFileRepository
 
         var cleanedInfFile = await CreateCleanedInfFileAsync(infFile);
 
-        var schemeName = string.IsNullOrWhiteSpace(cleanedInfFile.SchemeName) ? Constants.DefaultInstallerSchemeName : cleanedInfFile.SchemeName;
-        var zipStorageFile = await destination.CreateFileAsync($"{schemeName}.zip")
+        var zipStorageFile = await destination.CreateFileAsync($"{ToFileName(cleanedInfFile.SchemeName)}.zip")
             ?? throw new InvalidOperationException("Could not create archive file.");
 
         // ZipArchive writes synchronously, which the browser's file stream rejects, so the archive is built in memory first.
@@ -213,7 +216,15 @@ public sealed class InfFileRepository : IInfFileRepository
     }
 
     private static string GetSetupFileName(InfFile infFile, string extension)
-        => $"{infFile.SchemeName!.Replace(" ", "_")}{Constants.SetupFileSuffix}{extension}";
+        => $"{ToFileName(infFile.SchemeName).Replace(' ', '_')}{Constants.SetupFileSuffix}{extension}";
+
+    private static string ToFileName(string? schemeName)
+    {
+        var name = string.Concat((schemeName ?? string.Empty).Select(character => char.IsControl(character) || _invalidFileNameCharacters.Contains(character) ? '_' : character))
+            .Trim()
+            .TrimEnd('.');
+        return name.Length == 0 ? Constants.DefaultInstallerSchemeName : name;
+    }
 
     private static byte[] CreateSetupTrailer(long payloadLength)
     {
