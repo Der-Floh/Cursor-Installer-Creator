@@ -125,7 +125,7 @@
                     <ui:FAImageIconSource Source="{StaticResource AppIcon}"/>
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
-                    <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" IsVisible="{Binding CanCheckForUpdates}"/>
+                    <Button Content="{Binding CheckForUpdatesLabel}" Command="{Binding CheckForUpdatesCommand}" IsVisible="{Binding CanCheckForUpdates}"/>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
             <ui:FASettingsExpanderItem Classes="card" Content="Check for updates on start" Description="Look for a new version each time the app opens"
@@ -135,6 +135,15 @@
                 </ui:FASettingsExpanderItem.IconSource>
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch IsChecked="{Binding CheckForUpdatesOnStartup}"/>
+                </ui:FASettingsExpanderItem.Footer>
+            </ui:FASettingsExpanderItem>
+            <ui:FASettingsExpanderItem Classes="card" Content="Install updates automatically" Description="Download new versions in the background and install them when you close the app"
+                                       IsVisible="{Binding CanInstallUpdates}">
+                <ui:FASettingsExpanderItem.IconSource>
+                    <ic:FluentIconSource Icon="ArrowDownload"/>
+                </ui:FASettingsExpanderItem.IconSource>
+                <ui:FASettingsExpanderItem.Footer>
+                    <ToggleSwitch AutomationProperties.Name="Install updates automatically" IsChecked="{Binding InstallUpdatesAutomatically}"/>
                 </ui:FASettingsExpanderItem.Footer>
             </ui:FASettingsExpanderItem>
             <ui:FASettingsExpanderItem Classes="card" Content="Source code and issues" Description="Report a bug or suggest an idea on GitHub">

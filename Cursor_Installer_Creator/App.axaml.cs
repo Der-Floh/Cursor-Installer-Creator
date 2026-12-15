@@ -14,6 +14,7 @@ using Cursor_Installer_Creator.Service.EncodingServ;
 using Cursor_Installer_Creator.Service.GithubServ;
 using Cursor_Installer_Creator.Service.InfServ;
 using Cursor_Installer_Creator.Service.LauncherServ;
+using Cursor_Installer_Creator.Service.LifetimeServ;
 using Cursor_Installer_Creator.Service.NavigationServ;
 using Cursor_Installer_Creator.Service.NotificationServ;
 using Cursor_Installer_Creator.Service.PreviewServ;
@@ -58,7 +59,7 @@ public sealed partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var services = new ServiceCollection();
-        ConfigureServices(services);
+        ConfigureServices(services, ApplicationLifetime);
         _configurePlatformServices?.Invoke(services);
         Services = services.BuildServiceProvider();
 
@@ -109,7 +110,7 @@ public sealed partial class App : Application
         };
     }
 
-    private static void ConfigureServices(IServiceCollection services)
+    private static void ConfigureServices(IServiceCollection services, IApplicationLifetime? lifetime)
     {
 #if DEBUG
         var minLevel = LogLevel.Debug;
@@ -150,6 +151,8 @@ public sealed partial class App : Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ILauncherService, LauncherService>();
+        services.AddSingleton<IAppLifetimeService>(new AppLifetimeService(lifetime));
+        services.AddSingleton<IAppInstallation, StandaloneAppInstallation>();
         services.AddSingleton<IUpdateService, UpdateService>();
 
         // views

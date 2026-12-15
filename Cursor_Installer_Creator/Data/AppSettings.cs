@@ -12,6 +12,7 @@ public sealed record AppSettings
     public AppTheme Theme { get; init; } = AppTheme.System;
     public int UiScalePercent { get; init; } = DefaultUiScalePercent;
     public bool CheckForUpdatesOnStartup { get; init; } = true;
+    public bool InstallUpdatesAutomatically { get; init; } = true;
     public bool CreatePackagePreview { get; init; } = true;
     public int PackagePreviewPointerSize { get; init; } = DefaultPackagePreviewPointerSize;
     public PreviewThemeChoice PackagePreviewTheme { get; init; } = PreviewThemeChoice.Light;

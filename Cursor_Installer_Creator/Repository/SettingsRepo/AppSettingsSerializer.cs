@@ -13,6 +13,7 @@ public static class AppSettingsSerializer
     private const string ThemeKey = "theme";
     private const string UiScaleKey = "uiScalePercent";
     private const string CheckForUpdatesOnStartupKey = "checkForUpdatesOnStartup";
+    private const string InstallUpdatesAutomaticallyKey = "installUpdatesAutomatically";
     private const string CreatePackagePreviewKey = "createPackagePreview";
     private const string PackagePreviewPointerSizeKey = "packagePreviewPointerSize";
     private const string PackagePreviewThemeKey = "packagePreviewTheme";
@@ -35,6 +36,7 @@ public static class AppSettingsSerializer
             writer.WriteString(ThemeKey, settings.Theme.ToString());
             writer.WriteNumber(UiScaleKey, settings.UiScalePercent);
             writer.WriteBoolean(CheckForUpdatesOnStartupKey, settings.CheckForUpdatesOnStartup);
+            writer.WriteBoolean(InstallUpdatesAutomaticallyKey, settings.InstallUpdatesAutomatically);
             writer.WriteBoolean(CreatePackagePreviewKey, settings.CreatePackagePreview);
             writer.WriteNumber(PackagePreviewPointerSizeKey, settings.PackagePreviewPointerSize);
             writer.WriteString(PackagePreviewThemeKey, settings.PackagePreviewTheme.ToString());
@@ -64,6 +66,7 @@ public static class AppSettingsSerializer
             Theme = Enum.TryParse<AppTheme>(TryGetString(root, ThemeKey), ignoreCase: true, out var theme) ? theme : defaults.Theme,
             UiScalePercent = TryGetInt32(root, UiScaleKey) ?? defaults.UiScalePercent,
             CheckForUpdatesOnStartup = TryGetBoolean(root, CheckForUpdatesOnStartupKey) ?? defaults.CheckForUpdatesOnStartup,
+            InstallUpdatesAutomatically = TryGetBoolean(root, InstallUpdatesAutomaticallyKey) ?? defaults.InstallUpdatesAutomatically,
             CreatePackagePreview = TryGetBoolean(root, CreatePackagePreviewKey) ?? defaults.CreatePackagePreview,
             PackagePreviewPointerSize = TryGetInt32(root, PackagePreviewPointerSizeKey) is int pointerSize and >= Constants.MinimumPreviewPointerSize and <= Constants.MaximumPreviewPointerSize
                 ? pointerSize
