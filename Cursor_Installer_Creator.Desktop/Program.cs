@@ -1,10 +1,12 @@
 ﻿using Avalonia;
 
 using Cursor_Installer_Creator.Service.EncodingServ;
+using Cursor_Installer_Creator.Service.UpdateServ;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Velopack;
+using Velopack.Locators;
 
 namespace Cursor_Installer_Creator.Desktop;
 
@@ -22,11 +24,22 @@ internal sealed class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure(() => new App(services => services.AddSingleton<IAnsiEncodingService, SystemAnsiEncodingService>()))
+        => AppBuilder.Configure(() => new App(ConfigurePlatformServices))
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()
 #endif
             .WithInterFont()
             .LogToTrace();
+
+    private static void ConfigurePlatformServices(IServiceCollection services)
+    {
+        services.AddSingleton<IAnsiEncodingService, SystemAnsiEncodingService>();
+
+        if (OperatingSystem.IsWindows() && VelopackLocator.IsCurrentSet && VelopackLocator.Current.CurrentlyInstalledVersion is not null)
+        {
+            services.AddSingleton(VelopackLocator.Current);
+            services.AddSingleton<IAppInstallation, VelopackAppInstallation>();
+        }
+    }
 }

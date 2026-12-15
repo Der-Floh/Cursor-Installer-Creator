@@ -51,6 +51,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public Uri RepositoryUri { get; } = new(Constants.GithubRepoUrl);
     public string VersionText { get; } = $"Version {Constants.AppVersion}";
     public bool CanCheckForUpdates => _updateService.IsSupported;
+    public bool CanInstallUpdates => _updateService.CanInstallUpdates;
+    public string CheckForUpdatesLabel => CheckingForUpdates ? "Checking…" : "Check for updates";
 
     [ObservableProperty]
     public partial string? Provider { get; set; }
@@ -79,6 +81,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool CheckForUpdatesOnStartup { get; set; }
 
+    [ObservableProperty]
+    public partial bool InstallUpdatesAutomatically { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CheckForUpdatesLabel))]
+    public partial bool CheckingForUpdates { get; set; }
+
     private readonly ISettingsService _settingsService;
     private readonly IThemeService _themeService;
     private readonly IUpdateService _updateService;
@@ -101,6 +110,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         UiScale = UiScales.FirstOrDefault(choice => choice.Value == settings.UiScalePercent)
             ?? UiScales.First(choice => choice.Value == AppSettings.DefaultUiScalePercent);
         CheckForUpdatesOnStartup = settings.CheckForUpdatesOnStartup;
+        InstallUpdatesAutomatically = settings.InstallUpdatesAutomatically;
     }
 
     partial void OnProviderChanged(string? value)
@@ -148,6 +158,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnCheckForUpdatesOnStartupChanged(bool value)
         => _settingsService.Update(settings => settings with { CheckForUpdatesOnStartup = value });
 
+    partial void OnInstallUpdatesAutomaticallyChanged(bool value)
+        => _settingsService.Update(settings => settings with { InstallUpdatesAutomatically = value });
+
     [RelayCommand]
-    public Task CheckForUpdates() => RunGuardedAsync(() => _updateService.CheckForUpdateAsync(reportWhenUpToDate: true));
+    public Task CheckForUpdates() => RunGuardedAsync(async () =>
+    {
+        CheckingForUpdates = true;
+        try
+        {
+            await _updateService.CheckForUpdateAsync(reportWhenUpToDate: true);
+        }
+        finally
+        {
+            CheckingForUpdates = false;
+        }
+    });
 }
